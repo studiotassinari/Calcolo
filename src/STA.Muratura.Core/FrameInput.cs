@@ -10,6 +10,8 @@ public sealed record FrameInput
  [JsonPropertyName("h")] public double H {get;set;} = 150;
  [JsonPropertyName("E")] public double E {get;set;} = 2100000;
  [JsonPropertyName("nProfiles")] public int NProfiles {get;set;} = 1;
+ // Opzione esplicita: i vecchi progetti conservano la somma di profili indipendenti.
+ [JsonPropertyName("sideBySide")] public bool SideBySide {get;set;} = false;
  [JsonPropertyName("nColumns")] public int NColumns {get;set;} = 2;
  [JsonPropertyName("portal")] public string Portal {get;set;} = "closed";
 }

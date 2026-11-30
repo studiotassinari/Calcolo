@@ -60,7 +60,7 @@ public sealed class MasonryViewModel : ObservableObject
         EqualBeforeCommand=new(()=>Run(()=>Equal(Before)));EqualAfterCommand=new(()=>Run(()=>Equal(After)));
         CalculateCommand=new(()=>Run(Calculate));
         OpenCommand=new(()=>Run(()=>{var path=files.Open("Progetto muratura (anche dal sito)|*.json");if(path!=null){var text=files.Read(path);Load(MasonryFiles.Read(text));Status="Progetto aperto. Altezza efficace = altezza geometrica; controllare eventuali altezze efficaci del progetto originale.";}}));
-        SaveCommand=new(()=>Run(()=>{var text=MasonryFiles.Write(Build());var path=files.Save("Progetto muratura|*.json","confronto-maschi.json");if(path!=null){files.Write(path,text);Status="Progetto salvato. I progetti con più cerchiature richiedono TA-Calcolo 1.3.2 o successivo.";}}));
+        SaveCommand=new(()=>Run(()=>{var text=MasonryFiles.Write(Build());var path=files.Save("Progetto muratura|*.json","confronto-maschi.json");if(path!=null){files.Write(path,text);Status="Progetto salvato. I profili affiancati richiedono TA-Calcolo 1.10.2 o successivo; più cerchiature richiedono almeno la 1.3.2.";}}));
         ExportCommand=new(()=>Run(()=>{var path=files.Save("Risultati JSON|*.json","muratura-risultati.json");if(path!=null)files.Write(path,ModuleFiles.Write(new{Input=Build(),Results}));}),()=>Results.Count>0);
         ReportCommand=new(()=>Run(()=>{var p=Build();var path=files.Save("Relazione PDF|*.pdf","relazione-maschi.pdf");if(path!=null){files.WriteBytes(path,reports.Pdf(p));Status="Relazione PDF salvata in formato A4 con margini di 15 mm.";}}),()=>Results.Count>0);
         WordReportCommand=new(()=>Run(()=>{var p=Build();var path=files.Save("Relazione Word|*.docx","relazione-maschi.docx");if(path!=null){files.WriteBytes(path,reports.Word(p));Status="Relazione Word modificabile salvata in formato A4 con margini di 15 mm.";}}),()=>Results.Count>0);
@@ -91,7 +91,7 @@ public sealed class MasonryViewModel : ObservableObject
         Title=p.Title;Before.Clear();After.Clear();foreach(var row in p.Before)Add(Before,row);foreach(var row in p.After)Add(After,row);
         Frames.Clear();foreach(var input in p.AllFrames)AddFrame(input);Frame=Frames[0];RefreshFrames();EqualBefore=p.EqualHeights?.GetValueOrDefault("before")??false;EqualAfter=p.EqualHeights?.GetValueOrDefault("after")??false;Invalidate();
     }
-    public MasonryProject Build(){var inputs=Frames.Select(f=>f.Build()).ToArray();return new(){Version=inputs.Length>1?3:2,Title=Title,Before=Before.Select(p=>p.Build()).ToArray(),After=After.Select(p=>p.Build()).ToArray(),Frame=inputs[0],AdditionalFrames=inputs.Skip(1).ToArray(),EqualHeights=new(){["before"]=EqualBefore,["after"]=EqualAfter}};}
+    public MasonryProject Build(){var inputs=Frames.Select(f=>f.Build()).ToArray();return new(){Version=inputs.Any(f=>f.SideBySide)?4:inputs.Length>1?3:2,Title=Title,Before=Before.Select(p=>p.Build()).ToArray(),After=After.Select(p=>p.Build()).ToArray(),Frame=inputs[0],AdditionalFrames=inputs.Skip(1).ToArray(),EqualHeights=new(){["before"]=EqualBefore,["after"]=EqualAfter}};}
     private void Calculate()
     {
         Invalidate();var p=Build();MasonryFiles.Validate(p);var a=MasonryCalculator.Total(p.Before);var b=MasonryCalculator.Total(p.After);

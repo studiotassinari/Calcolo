@@ -24,8 +24,8 @@ public static class MasonryDerivation
         {
             var f=group.Frames[index];if(f==null)continue;
             equations.AddRange([
-            new($"(9) Cerchiatura {index+1} · rigidezza", "Kf", "nₚ · nc · α · Eₛ · 10 · Jₓ", "hf³", "K in N/cm; Eₛ in daN/cm², Jₓ in cm⁴, h in cm; nₚ profili per colonna, nc colonne; α = 12 portale chiuso, 3 aperto.", $"K telaio = {N(f.K)} N/cm"),
-            new($"(10) Cerchiatura {index+1} · resistenza massima", "Vf", "2 · nc · fᵧₖ · 10 · (nₚ · Wₓ)", "γM0 · hf · 100", "V in kN; fᵧₖ in MPa, Wₓ in cm³. Modello delle colonne sull’asse forte del foglio originale.", $"V telaio = {N(f.V)} kN"),
+            new($"(9) Cerchiatura {index+1} · rigidezza", "Kf", "nc · α · Eₛ · 10 · Jcol", "hf³", "K in N/cm; Jcol in cm⁴, Eₛ in daN/cm², hf in cm. Indipendenti: Jcol = nₚ·Jₓ. Affiancati: Jcol = nₚ·Jₓ + A·(hp/10)²·nₚ·(nₚ²−1)/12, hp in mm. α = 12 chiuso, 3 aperto.", $"K telaio = {N(f.K)} N/cm"),
+            new($"(10) Cerchiatura {index+1} · resistenza massima", "Vf", "2 · nc · fyk · 10 · Wcol", "γM0 · hf · 100", "V in kN; Wcol in cm³. Indipendenti: Wcol = nₚ·Wₓ. Affiancati (nₚ > 1): Wcol = Jcol / c, c = nₚ·hp/20 [cm]. Profili a contatto e pienamente collaboranti; collegamenti esclusi dalla verifica.", $"V telaio = {N(f.V)} kN"),
             new($"(11) Cerchiatura {index+1} · contributo mobilitato", "Vf,eff", "min[Vf; Vf · dᵤ,dopo / dᵧ,f]", "", "dᵧ,f = 10000 · Vf / Kf [mm]; dᵤ,dopo è il minimo dei maschi dopo l’intervento.", $"min[{N(f.V)}; {N(f.V)} × {N(f.AvailableDu)} / {N(f.Dy)}] = {N(f.Veff)} kN")
         ]);
         }

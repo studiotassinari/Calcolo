@@ -36,3 +36,15 @@ Nel pannello Cerchiature, il pulsante **Aggiungi cerchiatura** crea un nuovo tel
 La ricerca del profilo si applica al telaio selezionato, mantenendo fissi i profili degli altri telai attivi. Ogni candidato è valutato sul confronto complessivo: K finale = K muratura dopo + somma K telai; V finale = V muratura dopo + somma Veff telai. Veff è mobilitato per ogni telaio allo stesso du disponibile della muratura dopo. Non è una ricerca simultanea di combinazioni di profili. Modificando un telaio si invalidano tutte le proposte.
 
 Il formato JSON 3 conserva tutte le cerchiature ed è incompatibile con le versioni precedenti; i vecchi progetti con un solo telaio si aprono normalmente. Le relazioni riportano ogni telaio numerato e il confronto complessivo. Il modello rimane quello semplificato delle colonne, senza verifiche di traversi, collegamenti e ancoraggi.
+
+## Profili affiancati (1.10.2)
+
+La spunta **Profili affiancati**, accanto a **Profili per colonna**, usa lo stesso numero n già impostato (da 1 a 20). I profili uguali sono disposti a contatto lungo la loro altezza h, come una fila di H con anime orizzontali nell'anteprima. Si assume piena collaborazione: i collegamenti necessari devono essere verificati separatamente. Senza spunta rimane la somma delle proprietà dei profili indipendenti e i risultati precedenti restano invariati.
+
+Per n > 1: i centri distano dᵢ = [i − (n−1)/2]·h/10 dal baricentro composto, in cm. L'inerzia è Jcol = n·Jx + A·(h/10)²·n·(n²−1)/12 [cm⁴]. Il modulo resistente è Wcol = Jcol/c [cm³], con c = n·h/20 [cm], distanza alla fibra estrema. A è in cm², h in mm. Rigidezza e resistenza usano rispettivamente Jcol e Wcol, senza moltiplicare nuovamente per n. Per n = 1 si conservano Jx e Wx tabellati, compresi gli arrotondamenti originali.
+
+L'anteprima a destra mostra soltanto la sezione; su schermi stretti passa sotto i campi. La muratura disegnata ha spessore b + 10 mm: 5 mm in più per ciascun lato dell'ala. Questo accorgimento grafico non modifica lo spessore dei maschi nel progetto. Senza affiancamento si mostra la sezione singola, indicando il numero degli elementi indipendenti.
+
+Ricerca automatica, Excel e relazioni Word/PDF utilizzano le medesime proprietà composte. I progetti con l'opzione attiva vengono salvati nel formato JSON 4, leggibile dalla 1.10.2; quelli senza opzione mantengono i formati 2/3. I vecchi progetti si aprono con la spunta disattivata.
+
+Area e dimensioni per il trasporto e il disegno provengono dalle tabelle [OPPO HEA](https://www.oppo.it/tabelle/profilati_hea.htm), [HEB](https://www.oppo.it/tabelle/profilati_heb.htm) e [IPE](https://www.oppo.it/tabelle/profilati_ipe.htm), acquisite il 30/11/2026; Jx e Wx sono stati confrontati con la copia originale e mantenuti invariati. Sono dati indicativi del catalogo. I test verificano anche due HEB 160 (J = 11928 cm⁴, W = 745,5 cm³) e tre HEB 160 (J = 35252 cm⁴, W = 1468,8333 cm³), oltre a tutti i 66 profili e alla persistenza dei progetti.

@@ -139,7 +139,7 @@ internal static class Program
         }
         var framePanel=(FrameworkElement)compactWindow.FindName("FrameSection");
         var comparisons=(FrameworkElement)compactWindow.FindName("ComparisonCards");
-        if(Math.Abs(framePanel.ActualWidth-794)>1||comparisons.ActualWidth>1174)throw new Exception("Compact section widths");
+        if(framePanel.ActualWidth>1566||comparisons.ActualWidth>1174)throw new Exception("Compact section widths");
         framePanel.BringIntoView();Render(compactWindow,"cerchiatura-compatta",1760);
         var profileView=Find<SteelProfileView>(framePanel)!;
         var profileBox=(System.Windows.Controls.ComboBox)profileView.FindName("ProfileSelector");
@@ -154,7 +154,26 @@ internal static class Program
         if(compactVm.Frame.Profile.Model?.Id!="HEA 140")throw new Exception("Profile normalization");
         compactVm.CalculateCommand.Execute(null);if(compactVm.Results.Count==0)throw new Exception(compactVm.Status);
         Render(compactWindow,"cerchiatura-compatta-stretto",920);
-        if(framePanel.ActualWidth>794||comparisons.ActualWidth>1174)throw new Exception("Compact narrow layout");
+        if(framePanel.ActualWidth>compactWindow.Width||comparisons.ActualWidth>1174)throw new Exception("Compact narrow layout");
+        // Affiancamento: stessa quantità già presente, risultati aggiornati e anteprima accanto/sotto l'editor.
+        compactVm.Frame.Profile.SelectedId="HEB 160";compactVm.Frame.ByKey["NProfiles"].Value="3";compactVm.Frame.SideBySide=true;
+        if(compactVm.Frame.Preview is not {} sectionPreview||sectionPreview.Section.J!=35252||sectionPreview.WallThicknessMm!=170)throw new Exception("Compound preview geometry");
+        compactVm.CalculateCommand.Execute(null);if(compactVm.Results.Count==0)throw new Exception(compactVm.Status);
+        var frameView=Find<FrameView>(framePanel)!;var editor=(FrameworkElement)frameView.FindName("FrameEditor");var previewPanel=(FrameworkElement)frameView.FindName("SectionPreviewPanel");
+        Render(compactWindow,"cerchiatura-affiancati",1760);framePanel.BringIntoView();Render(compactWindow,"cerchiatura-affiancati",1760);
+        if(previewPanel.TranslatePoint(new(0,0),frameView).X<editor.ActualWidth)throw new Exception("Preview not on right");
+        Capture(framePanel,"cerchiatura-affiancati-dettaglio");
+        Render(compactWindow,"cerchiatura-affiancati-stretto",920);
+        if(previewPanel.TranslatePoint(new(0,0),frameView).Y<editor.TranslatePoint(new(0,0),frameView).Y+editor.ActualHeight)throw new Exception("Preview not wrapped below");
+        int compoundIndex=compactVm.Frames.IndexOf(compactVm.Frame);
+        files.NextSave="affiancati.json";compactVm.SaveCommand.Execute(null);
+        files.NextOpen="affiancati.json";compactVm.OpenCommand.Execute(null);
+        compactVm.Frame=compactVm.Frames[compoundIndex];
+        if(!compactVm.Frame.SideBySide||compactVm.Frame.ByKey["NProfiles"].Value!="3")throw new Exception("Compound project round trip");
+        compactVm.Frame.ByKey["NProfiles"].Value="2,5";
+        if(compactVm.Frame.Preview!=null)throw new Exception("Invalid count leaves stale preview");
+        compactVm.Frame.ByKey["NProfiles"].Value="2";compactVm.Frame.SideBySide=false;
+        if(compactVm.Frame.Preview?.Section.W!=623)throw new Exception("Independent resistance not restored");
         compactWindow.Close();
 
         var footing = new FootingViewModel(files); footing.ExampleCommand.Execute(null); footing.CalculateCommand.Execute(null);
