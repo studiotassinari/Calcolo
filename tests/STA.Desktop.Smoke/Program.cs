@@ -159,12 +159,24 @@ internal static class Program
         compactVm.Frame.Profile.SelectedId="HEB 160";compactVm.Frame.ByKey["NProfiles"].Value="3";compactVm.Frame.SideBySide=true;
         if(compactVm.Frame.Preview is not {} sectionPreview||sectionPreview.Section.J!=35252||sectionPreview.WallThicknessMm!=170)throw new Exception("Compound preview geometry");
         compactVm.CalculateCommand.Execute(null);if(compactVm.Results.Count==0)throw new Exception(compactVm.Status);
-        var frameView=Find<FrameView>(framePanel)!;var editor=(FrameworkElement)frameView.FindName("FrameEditor");var previewPanel=(FrameworkElement)frameView.FindName("SectionPreviewPanel");
         Render(compactWindow,"cerchiatura-affiancati",1760);framePanel.BringIntoView();Render(compactWindow,"cerchiatura-affiancati",1760);
-        if(previewPanel.TranslatePoint(new(0,0),frameView).X<editor.ActualWidth)throw new Exception("Preview not on right");
         Capture(framePanel,"cerchiatura-affiancati-dettaglio");
         Render(compactWindow,"cerchiatura-affiancati-stretto",920);
+        // Windows limita la finestra allo schermo virtuale del runner: il controllo isolato esercita
+        // entrambe le larghezze logiche senza dipendere da risoluzione, DPI o dimensione del desktop.
+        var frameView=new FrameView{DataContext=compactVm.Frame};
+        var editor=(FrameworkElement)frameView.FindName("FrameEditor");var previewPanel=(FrameworkElement)frameView.FindName("SectionPreviewPanel");
+        void ArrangeFrame(double width)
+        {
+            frameView.Width=width;frameView.Measure(new Size(width,double.PositiveInfinity));
+            frameView.Arrange(new Rect(0,0,width,frameView.DesiredSize.Height));frameView.UpdateLayout();
+        }
+        ArrangeFrame(1300);
+        if(previewPanel.TranslatePoint(new(0,0),frameView).X<editor.ActualWidth)throw new Exception("Preview not on right");
+        Capture(frameView,"cerchiatura-layout-largo");
+        ArrangeFrame(800);
         if(previewPanel.TranslatePoint(new(0,0),frameView).Y<editor.TranslatePoint(new(0,0),frameView).Y+editor.ActualHeight)throw new Exception("Preview not wrapped below");
+        Capture(frameView,"cerchiatura-layout-stretto");
         int compoundIndex=compactVm.Frames.IndexOf(compactVm.Frame);
         files.NextSave="affiancati.json";compactVm.SaveCommand.Execute(null);
         files.NextOpen="affiancati.json";compactVm.OpenCommand.Execute(null);
