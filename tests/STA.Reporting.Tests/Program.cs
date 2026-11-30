@@ -15,7 +15,8 @@ var example=MasonryFiles.Example();var many=new MasonryProject{Title="Confronto 
 many.Before=Enumerable.Range(0,10).Select(i=>{var p=MasonryCalculator.Preset(new(),MasonryCatalog.All[i%8].Id,i%2==0?"LC1":"LC2");p.Rho??=1400;p.Cracked=i%2==0;p.LoadMode="linear";p.Q=45+i;return p;}).ToArray();
 many.After=many.Before.Select((p,i)=>p with {L=200+i*20,C=[1.1,1.2,1,1,.9,1,1]}).ToArray();many.Frame=example.Frame with {Profile="HEB 1000"};
 var multi=example with {Version=3,AdditionalFrames=[example.Frame with {Enabled=true,Profile="IPE 200",H=240},example.Frame with {Enabled=false}]};
-foreach(var (name,p) in new[]{("piu-cerchiature",multi),("esempio",example),("20-maschi",many),("senza-telaio",example with {Frame=example.Frame with {Enabled=false}})})
+var compound=multi with{Frame=example.Frame with{Enabled=true,Profile="HEB 160",NProfiles=3,SideBySide=true}};
+foreach(var (name,p) in new[]{("affiancati",compound),("piu-cerchiature",multi),("esempio",example),("20-maschi",many),("senza-telaio",example with {Frame=example.Frame with {Enabled=false}})})
 {
     ExcelChecks.Verify(p,name);
     var data=MasonryReportBuilder.Build(p,new(2026,11,7));var compare=MasonryReportBuilder.Compare(p);

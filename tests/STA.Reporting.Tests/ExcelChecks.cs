@@ -18,6 +18,19 @@ internal static class ExcelChecks
         double Value(string address)=>double.Parse((address=="E51"?cells:summaryCells)[address].Element(s+"v")!.Value,CultureInfo.InvariantCulture);
         void Near(string a,double expected){if(Math.Abs(Value(a)-expected)>1e-8*Math.Max(1,Math.Abs(expected)))throw new Exception("Excel result "+a);}
         var before=MasonryCalculator.Total(project.Before);var after=MasonryCalculator.Total(project.After);var group=FrameGroupCalculator.Calculate(project.AllFrames,before,after);
+        // Ogni colonna esportata usa proprietà composte e lookup della geometria, ricalcolabili nel foglio.
+        string Col(int c){string result="";for(;c>0;c=(c-1)/26)result=(char)('A'+(c-1)%26)+result;return result;}
+        int firstFrame=4+4*project.Before.Length+2+4*(project.After.Length-1)+5;
+        foreach(var (input,index) in project.AllFrames.Select((f,i)=>(f,i)))
+        {
+            string c=Col(firstFrame+4*index+1);
+            double FrameValue(int r)=>double.Parse(cells[c+r].Element(s+"v")!.Value,CultureInfo.InvariantCulture);
+            string Formula(int r)=>cells[c+r].Element(s+"f")!.Value;
+            var expected=FrameCalculator.Calculate(input with{Enabled=true},before,after)!;
+            if(Math.Abs(FrameValue(44)-expected.J)>1e-6||Math.Abs(FrameValue(45)-expected.W)>1e-6)throw new Exception("Excel compound section cache");
+            if(!Formula(44).Contains(c+"65")||!Formula(45).Contains(c+"66")||!Formula(51).Contains(c+"44"))throw new Exception("Excel compound section formulas");
+            if(!Formula(63).Contains(",4,FALSE)")||!Formula(64).Contains(",5,FALSE)"))throw new Exception("Excel geometry lookups");
+        }
         Near("F4",before.Vt);Near("F5",after.Vt);Near("F8",before.K);Near("F9",after.K);Near("F15",group.Veff);Near("F16",group.K);Near("F17",group.FinalV);Near("F20",group.FinalK);Near("E51",before.Rows[0].Sigma/10);
         Near("E26",project.Before.Sum(p=>p.L)-project.After.Sum(p=>p.L));
         Near("E27",group.K/after.K);Near("E28",group.Veff/after.Vt);

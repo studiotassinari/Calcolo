@@ -3,7 +3,12 @@
   "units": {
     "h": "mm",
     "Jx": "cm4",
-    "Wx": "cm3"
+    "Wx": "cm3",
+    "b": "mm",
+    "tw": "mm",
+    "tf": "mm",
+    "r": "mm",
+    "area": "cm2"
   },
   "sources": [
     {
@@ -39,7 +44,12 @@
       "h": 96,
       "Jx": 349.2,
       "Wx": 72.76,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 100,
+      "tw": 5,
+      "tf": 8,
+      "r": 12,
+      "area": 21.24
     },
     {
       "id": "HEA 120",
@@ -48,7 +58,12 @@
       "h": 114,
       "Jx": 606.2,
       "Wx": 106.3,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 120,
+      "tw": 5,
+      "tf": 8,
+      "r": 12,
+      "area": 25.34
     },
     {
       "id": "HEA 140",
@@ -57,7 +72,12 @@
       "h": 133,
       "Jx": 1033,
       "Wx": 155.4,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 140,
+      "tw": 5.5,
+      "tf": 8.5,
+      "r": 12,
+      "area": 31.42
     },
     {
       "id": "HEA 160",
@@ -66,7 +86,12 @@
       "h": 152,
       "Jx": 1673,
       "Wx": 220.1,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 160,
+      "tw": 6,
+      "tf": 9,
+      "r": 15,
+      "area": 38.77
     },
     {
       "id": "HEA 180",
@@ -75,7 +100,12 @@
       "h": 171,
       "Jx": 2510,
       "Wx": 293.6,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 180,
+      "tw": 6,
+      "tf": 9.5,
+      "r": 15,
+      "area": 45.25
     },
     {
       "id": "HEA 200",
@@ -84,7 +114,12 @@
       "h": 190,
       "Jx": 3692,
       "Wx": 388.6,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 200,
+      "tw": 6.5,
+      "tf": 10,
+      "r": 18,
+      "area": 53.83
     },
     {
       "id": "HEA 220",
@@ -93,7 +128,12 @@
       "h": 210,
       "Jx": 5410,
       "Wx": 515.2,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 220,
+      "tw": 7,
+      "tf": 11,
+      "r": 18,
+      "area": 64.34
     },
     {
       "id": "HEA 240",
@@ -102,7 +142,12 @@
       "h": 230,
       "Jx": 7763,
       "Wx": 675.1,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 240,
+      "tw": 7.5,
+      "tf": 12,
+      "r": 21,
+      "area": 76.84
     },
     {
       "id": "HEA 260",
@@ -111,7 +156,12 @@
       "h": 250,
       "Jx": 10450,
       "Wx": 836.4,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 260,
+      "tw": 7.5,
+      "tf": 12.5,
+      "r": 24,
+      "area": 86.82
     },
     {
       "id": "HEA 280",
@@ -120,7 +170,12 @@
       "h": 270,
       "Jx": 13670,
       "Wx": 1013,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 280,
+      "tw": 8,
+      "tf": 13,
+      "r": 24,
+      "area": 97.26
     },
     {
       "id": "HEA 300",
@@ -129,7 +184,12 @@
       "h": 290,
       "Jx": 18260,
       "Wx": 1260,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 8.5,
+      "tf": 14,
+      "r": 27,
+      "area": 112.5
     },
     {
       "id": "HEA 320",
@@ -138,7 +198,12 @@
       "h": 310,
       "Jx": 22930,
       "Wx": 1479,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 9,
+      "tf": 15.5,
+      "r": 27,
+      "area": 124.4
     },
     {
       "id": "HEA 340",
@@ -147,7 +212,12 @@
       "h": 330,
       "Jx": 27690,
       "Wx": 1678,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 9.5,
+      "tf": 16.5,
+      "r": 27,
+      "area": 133.5
     },
     {
       "id": "HEA 360",
@@ -156,7 +226,12 @@
       "h": 350,
       "Jx": 33090,
       "Wx": 1891,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 10,
+      "tf": 17.5,
+      "r": 27,
+      "area": 142.8
     },
     {
       "id": "HEA 400",
@@ -165,7 +240,12 @@
       "h": 390,
       "Jx": 45070,
       "Wx": 2311,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 11,
+      "tf": 19,
+      "r": 27,
+      "area": 159
     },
     {
       "id": "HEA 450",
@@ -174,7 +254,12 @@
       "h": 440,
       "Jx": 63720,
       "Wx": 2896,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 11.5,
+      "tf": 21,
+      "r": 27,
+      "area": 178
     },
     {
       "id": "HEA 500",
@@ -183,7 +268,12 @@
       "h": 490,
       "Jx": 86970,
       "Wx": 3550,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 12,
+      "tf": 23,
+      "r": 27,
+      "area": 197.5
     },
     {
       "id": "HEA 550",
@@ -192,7 +282,12 @@
       "h": 540,
       "Jx": 111900,
       "Wx": 4146,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 12.5,
+      "tf": 24,
+      "r": 27,
+      "area": 211.8
     },
     {
       "id": "HEA 600",
@@ -201,7 +296,12 @@
       "h": 590,
       "Jx": 141200,
       "Wx": 4787,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 13,
+      "tf": 25,
+      "r": 27,
+      "area": 226.5
     },
     {
       "id": "HEA 650",
@@ -210,7 +310,12 @@
       "h": 640,
       "Jx": 175200,
       "Wx": 5474,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 13.5,
+      "tf": 26,
+      "r": 27,
+      "area": 241.6
     },
     {
       "id": "HEA 700",
@@ -219,7 +324,12 @@
       "h": 690,
       "Jx": 215300,
       "Wx": 6241,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 14.5,
+      "tf": 27,
+      "r": 27,
+      "area": 260.5
     },
     {
       "id": "HEA 800",
@@ -228,7 +338,12 @@
       "h": 790,
       "Jx": 303400,
       "Wx": 7682,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 15,
+      "tf": 28,
+      "r": 30,
+      "area": 285.8
     },
     {
       "id": "HEA 900",
@@ -237,7 +352,12 @@
       "h": 890,
       "Jx": 422100,
       "Wx": 9485,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 16,
+      "tf": 30,
+      "r": 30,
+      "area": 320.5
     },
     {
       "id": "HEA 1000",
@@ -246,7 +366,12 @@
       "h": 990,
       "Jx": 553800,
       "Wx": 11190,
-      "source": "https://www.oppo.it/tabelle/profilati_hea.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_hea.htm",
+      "b": 300,
+      "tw": 16.5,
+      "tf": 31,
+      "r": 30,
+      "area": 346.8
     },
     {
       "id": "HEB 100",
@@ -255,7 +380,12 @@
       "h": 100,
       "Jx": 449.5,
       "Wx": 89.91,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 100,
+      "tw": 6,
+      "tf": 10,
+      "r": 12,
+      "area": 26.04
     },
     {
       "id": "HEB 120",
@@ -264,7 +394,12 @@
       "h": 120,
       "Jx": 864.4,
       "Wx": 144.1,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 120,
+      "tw": 6.5,
+      "tf": 11,
+      "r": 12,
+      "area": 34.01
     },
     {
       "id": "HEB 140",
@@ -273,7 +408,12 @@
       "h": 140,
       "Jx": 1509,
       "Wx": 215.6,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 140,
+      "tw": 7,
+      "tf": 12,
+      "r": 12,
+      "area": 42.96
     },
     {
       "id": "HEB 160",
@@ -282,7 +422,12 @@
       "h": 160,
       "Jx": 2492,
       "Wx": 311.5,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 160,
+      "tw": 8,
+      "tf": 13,
+      "r": 15,
+      "area": 54.25
     },
     {
       "id": "HEB 180",
@@ -291,7 +436,12 @@
       "h": 180,
       "Jx": 3831,
       "Wx": 425.7,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 180,
+      "tw": 8.5,
+      "tf": 14,
+      "r": 15,
+      "area": 65.25
     },
     {
       "id": "HEB 200",
@@ -300,7 +450,12 @@
       "h": 200,
       "Jx": 5696,
       "Wx": 569.6,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 200,
+      "tw": 9,
+      "tf": 15,
+      "r": 18,
+      "area": 78.08
     },
     {
       "id": "HEB 220",
@@ -309,7 +464,12 @@
       "h": 220,
       "Jx": 8091,
       "Wx": 735.5,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 220,
+      "tw": 9.5,
+      "tf": 16,
+      "r": 18,
+      "area": 91.04
     },
     {
       "id": "HEB 240",
@@ -318,7 +478,12 @@
       "h": 240,
       "Jx": 11260,
       "Wx": 938.3,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 240,
+      "tw": 10,
+      "tf": 17,
+      "r": 21,
+      "area": 106
     },
     {
       "id": "HEB 260",
@@ -327,7 +492,12 @@
       "h": 260,
       "Jx": 14920,
       "Wx": 1148,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 260,
+      "tw": 10,
+      "tf": 17.5,
+      "r": 24,
+      "area": 118.4
     },
     {
       "id": "HEB 280",
@@ -336,7 +506,12 @@
       "h": 280,
       "Jx": 19270,
       "Wx": 1376,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 280,
+      "tw": 10.5,
+      "tf": 18,
+      "r": 24,
+      "area": 131.4
     },
     {
       "id": "HEB 300",
@@ -345,7 +520,12 @@
       "h": 300,
       "Jx": 25170,
       "Wx": 1678,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 11,
+      "tf": 19,
+      "r": 27,
+      "area": 149.1
     },
     {
       "id": "HEB 320",
@@ -354,7 +534,12 @@
       "h": 320,
       "Jx": 30820,
       "Wx": 1926,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 11.5,
+      "tf": 20.5,
+      "r": 27,
+      "area": 161.3
     },
     {
       "id": "HEB 340",
@@ -363,7 +548,12 @@
       "h": 340,
       "Jx": 36660,
       "Wx": 2156,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 12,
+      "tf": 21.5,
+      "r": 27,
+      "area": 170.9
     },
     {
       "id": "HEB 360",
@@ -372,7 +562,12 @@
       "h": 360,
       "Jx": 43190,
       "Wx": 2400,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 12.5,
+      "tf": 22.5,
+      "r": 27,
+      "area": 180.6
     },
     {
       "id": "HEB 400",
@@ -381,7 +576,12 @@
       "h": 400,
       "Jx": 57680,
       "Wx": 2884,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 13.5,
+      "tf": 24,
+      "r": 27,
+      "area": 197.8
     },
     {
       "id": "HEB 450",
@@ -390,7 +590,12 @@
       "h": 450,
       "Jx": 79890,
       "Wx": 3551,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 14,
+      "tf": 26,
+      "r": 27,
+      "area": 218
     },
     {
       "id": "HEB 500",
@@ -399,7 +604,12 @@
       "h": 500,
       "Jx": 107200,
       "Wx": 4287,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 14.5,
+      "tf": 28,
+      "r": 27,
+      "area": 238.6
     },
     {
       "id": "HEB 550",
@@ -408,7 +618,12 @@
       "h": 550,
       "Jx": 136700,
       "Wx": 4971,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 15,
+      "tf": 29,
+      "r": 27,
+      "area": 254.1
     },
     {
       "id": "HEB 600",
@@ -417,7 +632,12 @@
       "h": 600,
       "Jx": 171000,
       "Wx": 5701,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 15.5,
+      "tf": 30,
+      "r": 27,
+      "area": 270
     },
     {
       "id": "HEB 650",
@@ -426,7 +646,12 @@
       "h": 650,
       "Jx": 210600,
       "Wx": 6480,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 16,
+      "tf": 31,
+      "r": 27,
+      "area": 286.3
     },
     {
       "id": "HEB 700",
@@ -435,7 +660,12 @@
       "h": 700,
       "Jx": 256900,
       "Wx": 7340,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 17,
+      "tf": 32,
+      "r": 27,
+      "area": 306.4
     },
     {
       "id": "HEB 800",
@@ -444,7 +674,12 @@
       "h": 800,
       "Jx": 359100,
       "Wx": 8977,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 17.5,
+      "tf": 33,
+      "r": 30,
+      "area": 334.2
     },
     {
       "id": "HEB 900",
@@ -453,7 +688,12 @@
       "h": 900,
       "Jx": 494100,
       "Wx": 10980,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 18.5,
+      "tf": 35,
+      "r": 30,
+      "area": 371.3
     },
     {
       "id": "HEB 1000",
@@ -462,7 +702,12 @@
       "h": 1000,
       "Jx": 644700,
       "Wx": 12890,
-      "source": "https://www.oppo.it/tabelle/profilati_heb.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_heb.htm",
+      "b": 300,
+      "tw": 19,
+      "tf": 36,
+      "r": 30,
+      "area": 400
     },
     {
       "id": "IPE 80",
@@ -471,7 +716,12 @@
       "h": 80,
       "Jx": 80.14,
       "Wx": 20.03,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 46,
+      "tw": 3.8,
+      "tf": 5.2,
+      "r": 5,
+      "area": 7.64
     },
     {
       "id": "IPE 100",
@@ -480,7 +730,12 @@
       "h": 100,
       "Jx": 171,
       "Wx": 34.2,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 55,
+      "tw": 4.1,
+      "tf": 5.7,
+      "r": 7,
+      "area": 10.32
     },
     {
       "id": "IPE 120",
@@ -489,7 +744,12 @@
       "h": 120,
       "Jx": 317.8,
       "Wx": 52.96,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 64,
+      "tw": 4.4,
+      "tf": 6.3,
+      "r": 7,
+      "area": 13.21
     },
     {
       "id": "IPE 140",
@@ -498,7 +758,12 @@
       "h": 140,
       "Jx": 541.2,
       "Wx": 77.32,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 73,
+      "tw": 4.7,
+      "tf": 6.9,
+      "r": 7,
+      "area": 16.43
     },
     {
       "id": "IPE 160",
@@ -507,7 +772,12 @@
       "h": 160,
       "Jx": 869.3,
       "Wx": 108.7,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 82,
+      "tw": 5,
+      "tf": 7.4,
+      "r": 9,
+      "area": 20.09
     },
     {
       "id": "IPE 180",
@@ -516,7 +786,12 @@
       "h": 180,
       "Jx": 1317,
       "Wx": 146.3,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 91,
+      "tw": 5.3,
+      "tf": 8,
+      "r": 9,
+      "area": 23.95
     },
     {
       "id": "IPE 200",
@@ -525,7 +800,12 @@
       "h": 200,
       "Jx": 1943,
       "Wx": 194.3,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 100,
+      "tw": 5.6,
+      "tf": 8.5,
+      "r": 12,
+      "area": 28.48
     },
     {
       "id": "IPE 220",
@@ -534,7 +814,12 @@
       "h": 220,
       "Jx": 2772,
       "Wx": 252,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 110,
+      "tw": 5.9,
+      "tf": 9.2,
+      "r": 12,
+      "area": 33.37
     },
     {
       "id": "IPE 240",
@@ -543,7 +828,12 @@
       "h": 240,
       "Jx": 3892,
       "Wx": 324.3,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 120,
+      "tw": 6.2,
+      "tf": 9.8,
+      "r": 15,
+      "area": 39.12
     },
     {
       "id": "IPE 270",
@@ -552,7 +842,12 @@
       "h": 270,
       "Jx": 5790,
       "Wx": 428.9,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 135,
+      "tw": 6.6,
+      "tf": 10.2,
+      "r": 15,
+      "area": 45.95
     },
     {
       "id": "IPE 300",
@@ -561,7 +856,12 @@
       "h": 300,
       "Jx": 8356,
       "Wx": 557.1,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 150,
+      "tw": 7.1,
+      "tf": 10.7,
+      "r": 15,
+      "area": 53.81
     },
     {
       "id": "IPE 330",
@@ -570,7 +870,12 @@
       "h": 330,
       "Jx": 11770,
       "Wx": 713.1,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 160,
+      "tw": 7.5,
+      "tf": 11.5,
+      "r": 18,
+      "area": 62.61
     },
     {
       "id": "IPE 360",
@@ -579,7 +884,12 @@
       "h": 360,
       "Jx": 16270,
       "Wx": 903.6,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 170,
+      "tw": 8,
+      "tf": 12.7,
+      "r": 18,
+      "area": 72.73
     },
     {
       "id": "IPE 400",
@@ -588,7 +898,12 @@
       "h": 400,
       "Jx": 23130,
       "Wx": 1156,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 180,
+      "tw": 8.6,
+      "tf": 13.5,
+      "r": 21,
+      "area": 84.46
     },
     {
       "id": "IPE 450",
@@ -597,7 +912,12 @@
       "h": 450,
       "Jx": 33740,
       "Wx": 1500,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 190,
+      "tw": 9.4,
+      "tf": 14.6,
+      "r": 21,
+      "area": 98.82
     },
     {
       "id": "IPE 500",
@@ -606,7 +926,12 @@
       "h": 500,
       "Jx": 48200,
       "Wx": 1928,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 200,
+      "tw": 10.2,
+      "tf": 16,
+      "r": 21,
+      "area": 115.5
     },
     {
       "id": "IPE 550",
@@ -615,7 +940,12 @@
       "h": 550,
       "Jx": 67120,
       "Wx": 2441,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 210,
+      "tw": 11.1,
+      "tf": 17.2,
+      "r": 24,
+      "area": 134.4
     },
     {
       "id": "IPE 600",
@@ -624,7 +954,13 @@
       "h": 600,
       "Jx": 92080,
       "Wx": 3069,
-      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm"
+      "source": "https://www.oppo.it/tabelle/profilati_ipe.htm",
+      "b": 220,
+      "tw": 12,
+      "tf": 19,
+      "r": 24,
+      "area": 156
     }
-  ]
+  ],
+  "geometryNote": "Area e dimensioni geometriche integrate dalle stesse tabelle OPPO il 30/11/2026; Jx e Wx originali invariati."
 }

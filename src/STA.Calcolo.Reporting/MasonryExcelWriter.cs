@@ -107,7 +107,7 @@ public static class MasonryExcelWriter
         State(p.Before,before,beforeCols,"STATO ATTUALE");State(p.After,after,afterCols,"STATO PROGETTO");
         int frameStart=afterCols.Last()+5;var frameCols=Enumerable.Range(0,frames.Length).Select(i=>frameStart+4*i).ToArray();
         var usedProfiles=frames.Select(f=>ProfileCatalog.All.Single(x=>x.Id==f.Profile)).DistinctBy(x=>x.Id).ToArray();
-        string profileRange=$"'Riepilogo'!$D$37:$F${36+usedProfiles.Length}";
+        string profileRange=$"'Riepilogo'!$D$37:$H${36+usedProfiles.Length}";
         for(int i=0;i<frames.Length;i++)
         {
             int c=frameCols[i];var f=frames[i];var profile=ProfileCatalog.All.Single(x=>x.Id==f.Profile);string v=Col(c+1);string A(int r)=>v+r;
@@ -118,15 +118,24 @@ public static class MasonryExcelWriter
             foreach(int r in new[]{36,39,46,53,54,55})for(int k=0;k<3;k++)Text(r,c+k,"");
             Text(38,c+1,f.Profile);Num(40,c+1,f.E);Num(41,c+1,profile.Jx,$"VLOOKUP({A(38)},{profileRange},2,FALSE)");Num(42,c+1,profile.Wx,$"VLOOKUP({A(38)},{profileRange},3,FALSE)");Num(43,c+1,f.NProfiles);
             validations.Add(new XElement(S+"dataValidation",new XAttribute("type","list"),new XAttribute("showErrorMessage",1),new XAttribute("sqref",A(38)),new XElement(S+"formula1","ProfiliUsati")));
-            Num(44,c+1,raw.J,$"{A(41)}*{A(43)}");Num(45,c+1,raw.W,$"{A(42)}*{A(43)}");Num(47,c+1,f.NColumns);
+            // Le proprietà composte dipendono dalle celle geometriche, anche dopo modifiche nel foglio.
+            Num(44,c+1,raw.J,$"{A(41)}*{A(43)}+{A(65)}");Num(45,c+1,raw.W,$"IF(AND({A(62)}=\"Affiancati\",{A(43)}>1),{A(44)}/({A(66)}/20),{A(42)}*{A(43)})");Num(47,c+1,f.NColumns);
             // CS49:CT49 is merged in the reference. Its anchor remains the portal selector.
             Text(49,c+1,f.Portal=="closed"?"Chiuso":"Aperto");List(49,c+1,"Chiuso,Aperto");
             Num(50,c+1,raw.V,$"2*{A(47)}*{A(33)}*10*{A(45)}/({A(34)}*{A(35)})/100");
-            Num(51,c+1,raw.K,$"{A(43)}*{A(47)}*IF({A(49)}=\"Chiuso\",12,3)*{A(40)}*10*{A(41)}/{A(35)}^3");
+            Num(51,c+1,raw.K,$"{A(47)}*IF({A(49)}=\"Chiuso\",12,3)*{A(40)}*10*{A(44)}/{A(35)}^3");
             Num(52,c+1,raw.Dy,$"{A(50)}*10000/{A(51)}");
             Num(56,c+1,f.Enabled?raw.Veff:0,$"IF({A(32)},MIN({A(50)}*{Col(afterCols[0]+1)}65/{A(52)},{A(50)}),0)");
             Row(58,c,"K incluso nel confronto",f.Enabled?raw.K:0,"N/cm",$"IF({A(32)},{A(51)},0)");
             Text(60,c,"Catalogo profili");Text(60,c+1,f.CatalogVersion);
+            var section=FrameSection.Calculate(profile,f.NProfiles,f.SideBySide);
+            Text(62,c,"Disposizione");Style(62,c,42);Text(62,c+1,f.SideBySide?"Affiancati":"Indipendenti");Style(62,c+1,51);List(62,c+1,"Indipendenti,Affiancati");
+            Row(63,c,"Area singolo profilo",profile.Area,"cm²",$"VLOOKUP({A(38)},{profileRange},4,FALSE)");
+            Row(64,c,"h singolo profilo",profile.H,"mm",$"VLOOKUP({A(38)},{profileRange},5,FALSE)");
+            Row(65,c,"Trasporto Σ A·d²",section.TransportJ,"cm⁴",$"IF({A(62)}=\"Affiancati\",{A(63)}*({A(64)}/10)^2*{A(43)}*({A(43)}^2-1)/12,0)");
+            Row(66,c,"Ingombro lungo h",section.OverallDepthMm,"mm",$"IF({A(62)}=\"Affiancati\",{A(43)}*{A(64)},{A(64)})");
+            Text(68,c,"Affiancati a contatto; piena collaborazione.");Style(68,c,42);merges.Add($"{Col(c)}68:{Col(c+2)}68");
+            Text(69,c,"Collegamenti da verificare separatamente.");Style(69,c,42);merges.Add($"{Col(c)}69:{Col(c+2)}69");
         }
         // Each sheet owns its geometry: the summary must never resize a masonry card.
         var masonryCells=cells;var masonryHeights=heights;var masonryWidths=widths;
@@ -154,8 +163,8 @@ public static class MasonryExcelWriter
         Row(108,4,"Incremento V cerchiature",group.Veff/after.Vt,"%","F95/F85");Style(108,5,int.Parse(Cell(107,5).Attribute("s")!.Value));
         Text(110,4,"Altezza uguale prima");Bool(110,5,p.EqualHeights?.GetValueOrDefault("before")??false);Text(111,4,"Altezza uguale dopo");Bool(111,5,p.EqualHeights?.GetValueOrDefault("after")??false);
         Text(115,4,"PROFILI UTILIZZATI NEL PROGETTO");Style(115,4,157);merges.Add("D115:F115");
-        Text(116,4,"Profilo");Text(116,5,"Jx [cm⁴]");Text(116,6,"Wx [cm³]");
-        for(int i=0;i<usedProfiles.Length;i++){Text(117+i,4,usedProfiles[i].Id);Num(117+i,5,usedProfiles[i].Jx);Num(117+i,6,usedProfiles[i].Wx);for(int c=4;c<=6;c++)Style(117+i,c,42);}
+        Text(116,4,"Profilo");Text(116,5,"Jx [cm⁴]");Text(116,6,"Wx [cm³]");Text(116,7,"A [cm²]");Text(116,8,"h [mm]");
+        for(int i=0;i<usedProfiles.Length;i++){Text(117+i,4,usedProfiles[i].Id);Num(117+i,5,usedProfiles[i].Jx);Num(117+i,6,usedProfiles[i].Wx);Num(117+i,7,usedProfiles[i].Area);Num(117+i,8,usedProfiles[i].H);for(int c=4;c<=8;c++)Style(117+i,c,42);}
         XDocument MakeSheet(Dictionary<(int Row,int Col),XElement> cells,Dictionary<int,double> heights,
             Dictionary<int,double> widths,List<string> merges,List<XElement> validations)
         {

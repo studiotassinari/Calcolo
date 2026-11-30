@@ -9,7 +9,7 @@ public static class MasonryFiles
     {
         var root=JsonNode.Parse(text)?.AsObject() ?? throw new ArgumentException("Progetto vuoto.");
         int version=root["version"]?.GetValue<int>()??1;
-        if (version is not (1 or 2 or 3)) throw new ArgumentException("Versione progetto non riconosciuta.");
+        if (version is not (1 or 2 or 3 or 4)) throw new ArgumentException("Versione progetto non riconosciuta.");
         foreach(var side in new[]{"before","after"})
         {
             var rows=root[side]?.AsArray() ?? throw new ArgumentException("Stato mancante: "+side);
@@ -40,15 +40,21 @@ public static class MasonryFiles
                     foreach(var key in new[]{"profile","catalogVersion","fy","gamma","h","E","nProfiles","nColumns","portal"})
                         if(item[key] is null)throw new ArgumentException("Dato cerchiatura mancante: "+key);
             }
-        root["version"]=root["additionalFrames"] is JsonArray {Count: >0}?3:2;
+        // La versione 4 impedisce alle vecchie applicazioni di ignorare la collaborazione.
+        if(version==4)
+        {
+            var nodes=new[]{root["frame"]}.Concat(root["additionalFrames"] is JsonArray extras?extras:[]);
+            foreach(var node in nodes)if(node?["sideBySide"] is null)throw new ArgumentException("Disposizione profili mancante.");
+        }
+        root["version"]=version==4?4:root["additionalFrames"] is JsonArray {Count: >0}?3:2;
         var project=root.Deserialize<MasonryProject>(Options) ?? throw new ArgumentException("Progetto non valido.");
         Validate(project);return project;
     }
     public static void Validate(MasonryProject p)
     {
-        if(p.Version is not (2 or 3)||p.Frame is null||p.AdditionalFrames is null||string.IsNullOrWhiteSpace(p.Title))throw new ArgumentException("Progetto non valido.");
+        if(p.Version is not (2 or 3 or 4)||p.Frame is null||p.AdditionalFrames is null||string.IsNullOrWhiteSpace(p.Title))throw new ArgumentException("Progetto non valido.");
         var before=MasonryCalculator.Total(p.Before);var after=MasonryCalculator.Total(p.After);FrameGroupCalculator.Calculate(p.AllFrames,before,after);
     }
-    public static string Write(MasonryProject p){Validate(p);return JsonSerializer.Serialize(p with {Version=p.AdditionalFrames.Length>0?3:2},Options);}
+    public static string Write(MasonryProject p){Validate(p);return JsonSerializer.Serialize(p with {Version=p.AllFrames.Any(f=>f.SideBySide)?4:p.AdditionalFrames.Length>0?3:2},Options);}
     public static MasonryProject Example(){using var s=typeof(MasonryFiles).Assembly.GetManifestResourceStream("STA.Muratura.Core.esempio.json");using var reader=new StreamReader(s!);return Read(reader.ReadToEnd());}
 }

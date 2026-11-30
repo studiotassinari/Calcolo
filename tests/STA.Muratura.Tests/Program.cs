@@ -63,3 +63,5 @@ foreach(var proposal in proposals)
 var huge=second with {Profile="HEB 1000",NProfiles=1000};
 Assert(FrameCalculator.Design(first,beforeMulti,FrameGroupCalculator.IncludeOthers([huge],beforeMulti,afterMulti)).All(p=>p.Candidate==null));
 Console.WriteLine("PASS cerchiature multiple: contributi, esclusione, JSON e ricerca con altri telai");
+// Nuovo comportamento esplicito: i riferimenti storici qui sopra rimangono invariati.
+FrameSectionChecks.Run();
