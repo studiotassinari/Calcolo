@@ -1,0 +1,2 @@
+# Solo per misurare il PDF di collaudo; non viene distribuito con l'applicazione.
+pdfplumber==0.11.9

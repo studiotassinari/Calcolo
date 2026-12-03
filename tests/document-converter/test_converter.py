@@ -114,8 +114,40 @@ class ConverterTests(unittest.TestCase):
         value = structure.text(main)
         for expected in ('α β', '12,345', '-0.007', '123456789'): self.assertIn(expected, value)
         styles = ET.tostring(package.xml('word/styles.xml'), encoding='unicode')
-        self.assertIn('Courier New', styles); self.assertIn('val="12"', styles)
+        self.assertIn('Courier New', styles); self.assertIn('val="11"', styles)
         lines = [engine.text_of(x) for x in main.find(engine.w('body')) if x.tag == engine.w('p')]
-        self.assertEqual(len({line.index('|') for line in lines}), 1)
+        self.assertEqual(len({line.index('|') for line in lines if '|' in line}), 1)
+        self.assertEqual(sum(set(line)=={'-'} for line in lines), 3)
+
+    def test_spacing_compatibility_is_removed_including_explicit_false(self):
+        package = Package(document())
+        settings = engine.element('settings'); compat = engine.element('compat'); settings.append(compat)
+        compat.extend([engine.element('balanceSingleByteDoubleByteWidth', val=0), engine.element('doNotExpandShiftReturn')])
+        package.files['word/settings.xml'] = b''; package.roots['word/settings.xml'] = settings
+        engine.flatten_tables(package)
+        self.assertIsNone(compat.find(engine.w('balanceSingleByteDoubleByteWidth')))
+        self.assertIsNotNone(compat.find(engine.w('doNotExpandShiftReturn')))
+
+    def test_rules_enclose_multiline_header_without_swallowing_wrapped_data(self):
+        rows = [{'header': header, 'cells': [{'text': a, 'align': 'left'}, {'text': b, 'align': 'right'}]} for header,a,b in
+                [(True,'Gruppo','Misura'),(True,'Nome lungo','Unita'),(False,'Dato esteso da mandare a capo','-123.45')]]
+        record = {'rows': rows}
+        encoded = engine.rtf_tables.format_table(record, 20, allow_body_wrap=True)
+        lines, spans = record['lines'], record['spans']
+        self.assertEqual([i for i,line in enumerate(lines) if set(line)=={'-'}], [0,record['header_lines']+1,len(lines)-1])
+        self.assertEqual([row['header'] for row in rows], [True,True,False])
+        self.assertIn(rb'\fs11', encoded)
+        for row,(start,end) in zip(rows,spans):
+            offset=0
+            for cell,width in zip(row['cells'],record['widths']):
+                rebuilt=''.join(line[offset:offset+width].strip() for line in lines[start:end])
+                self.assertEqual(''.join(rebuilt.split()), ''.join(cell['text'].split()))
+                offset+=width+len(record['delimiter'])
+
+    def test_first_logical_row_is_header_when_no_header_flag(self):
+        record={'rows':[{'header':False,'cells':[{'text':v,'align':'left'}]} for v in ['Titolo\nsu due righe','Dato']]}
+        engine.rtf_tables.format_table(record)
+        self.assertEqual(record['header_lines'],2)
+        self.assertEqual([i for i,line in enumerate(record['lines']) if set(line)=={'-'}],[0,3,5])
 
 if __name__ == '__main__': unittest.main()

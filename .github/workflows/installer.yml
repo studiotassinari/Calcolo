@@ -75,6 +75,8 @@ jobs:
         run: ./deployment/Test-Installer.ps1 -Version $env:APP_VERSION
       - name: Collaudo conversione con il motore distribuito
         run: |
+          python -m pip install -r tests/document-converter/requirements.txt
+          if($LASTEXITCODE -ne 0){throw 'Dipendenze per il collaudo PDF non disponibili'}
           python tests/document-converter/integration.py
           if($LASTEXITCODE -ne 0){throw 'Integrazione documentale fallita'}
           Copy-Item artifacts/document-runtime/* tests/STA.Desktop.Smoke/bin/Release/net10.0-windows/DocumentEngine -Force
