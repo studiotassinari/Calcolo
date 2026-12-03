@@ -30,7 +30,7 @@
     <TextBlock Text="Salva il risultato in" FontWeight="SemiBold" Margin="0,10,0,5"/>
     <DockPanel IsEnabled="{Binding Editable}"><Button DockPanel.Dock="Right" Content="Sfoglia…" Command="{Binding ChooseDestinationCommand}"/><TextBox x:Name="OutputPath" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/></DockPanel>
     <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
-    <Border Background="#E4EFF0" CornerRadius="4" Padding="12" Margin="0,14,0,0"><TextBlock Text="Tabelle → testo allineato con | · Courier New 6 · L’originale resta invariato e Word rimane libero." TextWrapping="Wrap"/></Border>
+    <Border Background="#E4EFF0" CornerRadius="4" Padding="12" Margin="0,14,0,0"><TextBlock Text="Tabelle → testo allineato con | e righe di trattini · Courier New 5,5 · L’originale resta invariato e Word rimane libero." TextWrapping="Wrap"/></Border>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
      <StackPanel Grid.Column="0" Margin="0,0,22,0">
       <TextBlock Text="Copertina e sommario" Style="{StaticResource Section}"/>

@@ -70,6 +70,8 @@ def run(engine, directory):
     validate(replaced, 4, 0)
     assert hashlib.sha256(source.read_bytes()).hexdigest() == digest
     print('PASS integrazione RTF/DOCX: colonne, immagini opzionali, copertina, TOC, 4/4/2/4 pagine, originali invariati', flush=True)
+    import layout_integration
+    layout_integration.run(engine,directory/'allineamento',Path(info['prepared']))
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(); parser.add_argument('--engine'); parser.add_argument('--runtime', default='artifacts/document-runtime'); parser.add_argument('--output', default='artifacts/document-integration')

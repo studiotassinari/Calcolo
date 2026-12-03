@@ -246,7 +246,7 @@ def prepare(job):
         if src.suffix.lower()=='.rtf':
             data=src.read_bytes()
             try:
-                if b'{\\f2\\fnil\\fcharset0 Courier New;}' not in data or re.search(rb'\\(?:sect|landscape|pgwsxn)\b',data): raise ValueError('Generic RTF')
+                if b'{\\f2\\fnil\\fcharset0 Courier New;}' not in data or re.search(rb'\\(?:sect|landscape|pgwsxn|cols)\b',data): raise ValueError('Generic RTF')
                 progress(12,'Conversione diretta delle tabelle RTF…')
                 tables=rtf_tables.parse_source(data)
                 if tables:
@@ -318,14 +318,33 @@ def text_paragraph(value,style='FlatTableText'):
     run=element('r'); t=element('t'); t.set('{'+XML+'}space','preserve'); t.text=value; run.append(t); p.append(run)
     return p
 
+def normalize_table_spacing(package):
+    """Disattiva la compressione degli spazi e l'ereditarietà tipografica delle tabelle."""
+    if 'word/settings.xml' in package.files:
+        compat=package.xml('word/settings.xml').find(w('compat'))
+        if compat is not None:
+            # Questa compatibilità restringe gli spazi consecutivi anche nei font monospaziati.
+            # Va rimossa: il motore può interpretarne la presenza anche con val="0".
+            for setting in list(compat.findall(w('balanceSingleByteDoubleByteWidth'))): compat.remove(setting)
+    for style in package.xml('word/styles.xml').findall(w('style')):
+        if attr(style,'styleId')!='FlatTableText' and attr(style.find(w('name')),'val')!='Tabelle in testo': continue
+        rp=style.find(w('rPr'))
+        if rp is None: rp=element('rPr'); style.append(rp)
+        for tag in ('rFonts','sz','szCs','kern','spacing','w','snapToGrid'):
+            for old in list(rp.findall(w(tag))): rp.remove(old)
+        rp.extend([element('rFonts',ascii='Courier New',hAnsi='Courier New',eastAsia='Courier New',cs='Courier New'),
+                   element('spacing',val=0),element('w',val=100),element('kern',val=0),
+                   element('sz',val=rtf_tables.FONT_HALF_POINTS),element('szCs',val=rtf_tables.FONT_HALF_POINTS),element('snapToGrid',val=0)])
+
 def flatten_tables(package):
-    main=package.xml('word/document.xml'); limit=max(20,int(content_width(main)/72)-1)
+    main=package.xml('word/document.xml'); limit=max(20,content_width(main)//rtf_tables.CHARACTER_TWIPS-1)
     styles=package.xml('word/styles.xml')
     for s in list(styles):
         if attr(s,'styleId')=='FlatTableText': styles.remove(s)
     style=element('style',type='paragraph',styleId='FlatTableText'); style.append(element('name',val='Tabelle in testo'))
     pp=element('pPr'); pp.extend([element('spacing',before=0,after=0,line=150,lineRule='exact'),element('jc',val='left'),element('widowControl',val=0),element('keepNext',val=0),element('keepLines',val=0)]); style.append(pp)
-    rp=element('rPr'); rp.extend([element('rFonts',ascii='Courier New',hAnsi='Courier New',eastAsia='Courier New',cs='Courier New'),element('sz',val=12),element('szCs',val=12),element('color',val='000000'),element('b',val=0),element('i',val=0),element('noProof')]); style.append(rp); styles.append(style)
+    rp=element('rPr'); rp.extend([element('color',val='000000'),element('b',val=0),element('i',val=0),element('noProof')]); style.append(rp); styles.append(style)
+    normalize_table_spacing(package)
     count=0; cells_count=0; wrapped=0
     for name in list(package.files):
         if not (name.startswith('word/') and name.endswith('.xml') and name.split('/')[-1].startswith(('document','header','footer','footnotes','endnotes'))): continue
@@ -356,8 +375,7 @@ def flatten_tables(package):
                 try: rtf_tables.format_table(record,limit)
                 except AssertionError:
                     # L'a capo modifica soltanto l'impaginazione; il testo di ogni cella viene ricontrollato.
-                    for row in rows: row['header']=True
-                    rtf_tables.format_table(record,limit); wrapped+=1
+                    rtf_tables.format_table(record,limit,allow_body_wrap=True); wrapped+=1
                 parent=parents[table]; index=list(parent).index(table)
                 for line in record['lines']: parent.insert(index,text_paragraph(line)); index+=1
                 for picture in pictures: parent.insert(index,picture); index+=1
@@ -454,6 +472,8 @@ def convert(job):
         office.save(final_temp)
     finally: office.finish()
     final=Package(final_temp); final_main=final.xml('word/document.xml')
+    # Conserva la stessa metrica anche dopo l'esportazione e alla riapertura in Word.
+    normalize_table_spacing(final)
     remaining_tables=sum(1 for _ in final_main.iter(w('tbl')))
     if remaining_tables: raise RuntimeError('Verifica finale: sono rimaste tabelle nel documento.')
     # Writer può omettere il carattere nei risultati dei campi: uniforma anche PAGE e NUMPAGES.

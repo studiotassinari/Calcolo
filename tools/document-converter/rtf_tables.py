@@ -9,6 +9,9 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = None
+# Courier New: 5,5 punti (11 mezzi punti), passo fisso di 0,6 em = 66 twip.
+FONT_HALF_POINTS = 11
+CHARACTER_TWIPS = 66
 ROW = re.compile(rb'\{\\trowd\b.*?\\row\}', re.S)
 TOKEN = re.compile(r"\\([a-zA-Z]+)(-?\d+)? ?|\\'([0-9a-fA-F]{2})|\\([^a-zA-Z])|([{}])|([^\\{}\r\n]+)|([\r\n])")
 DESTINATIONS = {'fonttbl','colortbl','stylesheet','info','pict','object','fldinst','header','footer'}
@@ -111,15 +114,15 @@ def rtf_escape(text):
                 result.append('\\u%d?' % (unit if unit<32768 else unit-65536))
     return ''.join(result).encode('ascii')
 
-def format_table(table, limit=148):
+def format_table(table, limit=161, allow_body_wrap=False):
     rows = table['rows']
     n = len(rows[0]['cells'])
     preferred = [max(1,max(len(line) for r in rows for line in r['cells'][c]['text'].split('\n'))) for c in range(n)]
     # Nel percorso rapido i dati rimangono sulla stessa riga; la conversione DOCX può abilitare l'a capo.
-    minimum = [max([len(line) for r in rows if not r['header'] for line in r['cells'][c]['text'].split('\n')]+[1]) for c in range(n)]
+    minimum = [max([len(line) for r in rows if not r['header'] and not allow_body_wrap for line in r['cells'][c]['text'].split('\n')]+[1]) for c in range(n)]
     delimiter = ' | ' if sum(minimum)+3*(n-1) <= limit else '|'
     budget = limit - len(delimiter)*(n-1)
-    assert sum(minimum) <= budget, 'Body cells cannot fit at 6 pt without wrapping'
+    assert sum(minimum) <= budget, 'Dati troppo larghi per lo spazio disponibile senza andare a capo'
     widths = minimum.copy()
     while sum(widths) < min(budget,sum(preferred)):
         candidates = [i for i in range(n) if widths[i]<preferred[i]]
@@ -136,7 +139,7 @@ def format_table(table, limit=148):
                 segments.extend(textwrap.wrap(line,widths[c],break_long_words=True,break_on_hyphens=False,replace_whitespace=False,drop_whitespace=True) or [''])
             assert re.sub(r'\s+','', ''.join(segments)) == re.sub(r'\s+','',cell['text'])
             if len(segments)>len(cell['text'].split('\n')):
-                assert row['header'], 'Unexpected body wrapping'
+                assert row['header'] or allow_body_wrap, 'Unexpected body wrapping'
                 wrapped_headers += 1
             cell_lines.append(segments)
         start = len(lines)
@@ -160,12 +163,29 @@ def format_table(table, limit=148):
         for c,cell in enumerate(row['cells']):
             rebuilt = ''.join(line[offsets[c]:offsets[c]+widths[c]].strip() for line in lines[start:end])
             assert re.sub(r'\s+','',rebuilt) == re.sub(r'\s+','',cell['text'])
-    prefix = rb'{\pard\plain\s0\f2\fs12\b0\i0\ulnone\cf0\highlight0\nosupersub\charscalex100\expnd0\expndtw0\kerning0\lang1040\ql\li0\ri0\fi0\sb0\sa0\sl150\slmult0\nowidctlpar\keep0\keepn0\uc1 '
+    # Le tre righe sono testo semplice. La seconda segue tutte le righe dell'intestazione,
+    # compresi gli a capo; senza marcatura esplicita si considera intestazione la prima riga.
+    header_rows = 0
+    for row in rows:
+        if not row['header']: break
+        header_rows += 1
+    header_end = spans[max(1,header_rows)-1][1]
+    rule = '-' * len(lines[0])
+    lines = [rule] + lines[:header_end] + [rule] + lines[header_end:] + [rule]
+    spans = [(start+1+(start>=header_end), end+1+(start>=header_end)) for start,end in spans]
+    prefix = rb'{\pard\plain\s0\f2\fs11\b0\i0\ulnone\cf0\highlight0\nosupersub\charscalex100\expnd0\expndtw0\kerning0\lang1040\ql\li0\ri0\fi0\sb0\sa0\sl150\slmult0\nowidctlpar\keep0\keepn0\uc1 '
     encoded = prefix + b'\r\n' + b''.join(rtf_escape(line)+b'\\par\r\n' for line in lines) + b'}'
-    table.update({'widths':widths,'delimiter':delimiter,'lines':lines,'spans':spans,'wrapped_headers':wrapped_headers})
+    table.update({'widths':widths,'delimiter':delimiter,'lines':lines,'spans':spans,'wrapped_headers':wrapped_headers,'header_lines':header_end})
     return encoded
 
 def convert(data,tables):
+    # Il percorso rapido ammette una sola sezione: usa i margini effettivi del documento.
+    preamble = data[:tables[0]['start']] if tables else data
+    def setting(name, default):
+        found = re.search(rb'\\'+name+rb'(-?\d+)\b',preamble)
+        return int(found[1]) if found else default
+    width = setting(b'paperw',12240)-setting(b'margl',1800)-setting(b'margr',1800)-setting(b'gutter',0)
+    limit = max(20,width//CHARACTER_TWIPS-1)
     pieces = []
     last = 0
     outside_input, outside_output = hashlib.sha256(),hashlib.sha256()
@@ -174,7 +194,7 @@ def convert(data,tables):
         outside_input.update(unchanged)
         pieces.append(unchanged)
         outside_output.update(pieces[-1])
-        pieces.append(format_table(table))
+        pieces.append(format_table(table,limit))
         last = table['end']
     pieces.append(data[last:])
     outside_input.update(data[last:])
