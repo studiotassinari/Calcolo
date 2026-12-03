@@ -1,15 +1,19 @@
-TA-Calcolo 1.10.2: profili affiancati nelle cerchiature dei maschi murari.
+TA-Calcolo 1.11.0 aggiunge **Convertitore tabelle per RTF/DOCX**, utility per allegati alle relazioni di calcolo.
 
-- Nuova spunta **Profili affiancati** accanto al numero già presente di **Profili per colonna**, senza un secondo moltiplicatore.
-- Per profili uguali a contatto lungo h, l'inerzia comprende il trasporto ΣA·d² e la resistenza usa il modulo elastico della sezione composta W = J/c. La ricerca automatica del profilo usa lo stesso calcolo.
-- Anteprima della sola sezione a destra, con profili proporzionati e muratura grafica 0,5 cm più larga per lato. Su schermi stretti il disegno passa sotto i campi.
-- Excel, relazioni Word/PDF e salvataggio includono disposizione e proprietà composte. I vecchi progetti conservano il comportamento precedente; quelli con affiancamento usano il formato JSON 4, che richiede almeno la 1.10.2.
+- Nuova scheda nella home e schermata unica: file originale in alto, destinazione DOCX subito sotto, inizialmente nella stessa cartella.
+- Tabelle trasformate in testo allineato con separatore `|`, Courier New 6, senza bordi o riempimenti. Controllo della conservazione del testo delle celle.
+- Copertina attiva per impostazione iniziale, con titolo richiesto, sottotitolo modificabile e anteprima. I documenti normalmente iniziano dal capitolo 1. Eventuali copertine esistenti possono essere conservate o sostituite.
+- Sommario Word dopo la copertina: livelli selezionabili, aggiornamento dei numeri di pagina durante la conversione e rigenerazione del sommario esistente senza duplicati.
+- Rimozione delle figure e descrizioni attiva inizialmente, comprese le etichette note rimaste senza figura. Conservazione dei titoli tecnici come “Geometria delle campate”.
+- Piè di pagina con tre caselle editabili e anteprima; campi pagina, totale pagine e nome file; stesso contenuto su pagine pari, dispari e prima pagina.
+- Titoli di livello 1 su nuova pagina. Avanzamento, annullamento, conferma di sostituzione del risultato e protezione dell'originale.
+
+## Motore incluso
+
+Il setup e il pacchetto di aggiornamento contengono il motore LibreOffice privato: Microsoft Word non viene avviato e non servono download durante la conversione. Alla prima lettura viene preparata una cache locale di circa 1,5 GB. Il motore usa un profilo separato e disabilita macro e aggiornamento di collegamenti esterni. Il pacchetto resta compatibile con l'aggiornatore delle versioni precedenti.
 
 ## Verifiche
-Confronti numerici per profili doppi e tripli, tutti i 66 profili con gruppi pari e dispari, rigidezza e resistenza, portali aperti/chiusi, ricerca automatica, importazione e salvataggio. Regressioni sui 164 casi murari storici, esportazioni e interfaccia WPF a larghezze diverse.
 
-## Ipotesi di calcolo
-L'affiancamento presuppone piena collaborazione dei profili: i collegamenti necessari richiedono verifica separata. Rimane il modello semplificato delle sole colonne sull'asse forte; non costituisce una verifica completa del telaio. Lo spessore murario nell'anteprima è solo grafico e non modifica i maschi del progetto.
+Test della struttura OOXML, conservazione delle celle, didascalie residue, stili di livello 1, copertine esistenti e sommari annidati. Collaudo WPF di opzioni, anteprime, percorsi e annullamento. Conversioni reali RTF e DOCX, mantenimento/rimozione delle figure e conversione ripetuta senza pagine vuote aggiunte. Verifiche degli altri moduli e del setup eseguite dal processo di release.
 
-## Installazione e aggiornamento
-Installer Windows x64 con runtime incluso, pacchetto per l'aggiornamento automatico e file SHA256SUMS.
+Il sommario rimane aggiornabile in Word dopo successive modifiche. Documenti con oggetti ancorati o impaginazioni particolari possono presentare differenze di resa tra LibreOffice e Word: controllare il risultato finale. Descrizioni libere senza stile Didascalia/Caption e senza etichetta riconoscibile possono richiedere revisione manuale.

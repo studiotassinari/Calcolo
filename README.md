@@ -8,6 +8,8 @@ Scaricare il setup dalla [release più recente](https://github.com/studiotassina
 
 ## Avvio per sviluppatori
 
+La versione **1.11.0** aggiunge **Convertitore tabelle per RTF/DOCX**, utility per allegati alle relazioni di calcolo: tabelle in testo Courier New 6, copertina, sommario Word aggiornato, rimozione facoltativa delle figure e piè di pagina uniforme. Una sola schermata per origine, destinazione e opzioni. Il motore è incluso nel setup e lavora senza aprire Word. [Guida](docs/CONVERTITORE-TABELLE.md).
+
 Prerequisiti: SDK .NET 10; Windows per WPF. Node.js 24 serve ai test del prototipo e ai controlli di architettura.
 
 ```powershell
@@ -17,7 +19,7 @@ dotnet run --project apps/STA.Calcolo.Cli -- plinti examples/plinti-example.json
 dotnet run --project apps/STA.Calcolo.Cli -- modulo examples/sezione.json sezione-risultati.json
 ```
 
-Dalla finestra principale scegli uno dei 15 moduli. Materiali, carichi, sezioni e trefolature hanno parametri, calcolo, salvataggio e riapertura; sezioni, trefolature e sisma hanno grafici WPF. Il progetto travi importa i documenti salvati dagli editor di sezioni e trefolature. I plinti storici comprendono basi superficiali e pali rettangolari/triangolari, per singolo nodo o più nodi. Gli **spettri sismici** (dalla 1.8.0) hanno una finestra dedicata con scelta geografica e ricerca per indirizzo, accelerazioni in g e in m/s², cursore sul grafico e restituzione dei valori ad altri moduli come il muro di sostegno ([guida](docs/CLIMA-SISMA-FORMULE.md)).
+Dalla finestra principale scegli un modulo. Materiali, carichi, sezioni e trefolature hanno parametri, calcolo, salvataggio e riapertura; sezioni, trefolature e sisma hanno grafici WPF. Il progetto travi importa i documenti salvati dagli editor di sezioni e trefolature. I plinti storici comprendono basi superficiali e pali rettangolari/triangolari, per singolo nodo o più nodi. Gli **spettri sismici** (dalla 1.8.0) hanno una finestra dedicata con scelta geografica e ricerca per indirizzo, accelerazioni in g e in m/s², cursore sul grafico e restituzione dei valori ad altri moduli come il muro di sostegno ([guida](docs/CLIMA-SISMA-FORMULE.md)).
 
 Nel modulo **Plinti · reazioni e MIDAS**: **Carica esempio**, modifica i parametri, importa le reazioni oppure leggile da MIDAS, quindi **Calcola**. L'esempio contiene dati sintetici, inclusi resistenza e attrito del terreno. Le reazioni importate devono essere in kN e kN·m, con Z globale verso l'alto. I parametri hanno unità esplicite. Salva progetto e risultati in JSON per riutilizzarli da altri programmi.
 
