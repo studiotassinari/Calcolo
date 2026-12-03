@@ -186,4 +186,3 @@ def convert(data,tables):
     assert all(m.start()<output.index(b'\\paperw') for m in re.finditer(rb'\\intbl\b',output))
     assert output.count(b'\\pict') == data.count(b'\\pict')
     return output
-
