@@ -1,5 +1,14 @@
 TA-Calcolo - componenti per la generazione delle relazioni
 
+LibreOffice 26.8.3.1 e relativo runtime Python
+Copyright The Document Foundation e i rispettivi contributori.
+https://www.libreoffice.org/about-us/licenses/
+Il motore privato è distribuito in DocumentEngine/LibreOffice-26.8.3.zip.
+L'archivio conserva LICENSE.html, license.txt, NOTICE, CREDITS.fodt e gli avvisi
+dei componenti originali. Licenze e sorgenti: https://www.libreoffice.org/download/source-code/
+Pacchetto binario originale con SHA-256 fissato in deployment/Build-DocumentEngine.py.
+Non viene modificato il codice di LibreOffice e non viene installata una suite Office globale.
+
 PDFsharp 6.2.4
 Copyright (c) 2001-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany
 https://docs.pdfsharp.net

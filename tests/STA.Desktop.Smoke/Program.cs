@@ -27,12 +27,14 @@ internal static class Program
         Console.WriteLine("PASS save folders: independent project/Excel, cancellation and session lifetime");
     }
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args is ["--document-engine", var input, var output]) return DocumentConverterIntegration.RunAsync(input, output).GetAwaiter().GetResult();
         CheckSaveDirectories();
         // Nome visibile del programma: collegamenti delle vecchie installazioni e descrizione dell'eseguibile.
         ShortcutSmoke.Run();
         var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; app.Resources.MergedDictionaries.Add(new ResourceDictionary {Source=new Uri("/STA.Calcolo.Desktop;component/Themes/Tassinari.xaml",UriKind.Relative)}); var files = new MemoryFileService(); var windows = new WindowService(files); var mainVm = new MainViewModel(windows); var main = new MainWindow { DataContext = mainVm }; app.MainWindow = main;
+        DocumentConverterSmoke.Run(Render);
         foreach (var module in WorkspaceCatalog.Create())
         {
             var vm = new WorkspaceViewModel(module, files); vm.CalculateCommand.Execute(null);

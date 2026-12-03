@@ -24,7 +24,7 @@ concurrency:
 jobs:
   installer:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     defaults:
       run:
         shell: pwsh
@@ -36,6 +36,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      # Python 3.12 espone la lettura MSI necessaria al confezionamento riproducibile del motore.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: artifacts/document-runtime
+          key: document-runtime-26.8.3-0e6918c2-v1
       - name: Versione e provenienza
         run: |
           $version=(Get-Content version.json -Raw | ConvertFrom-Json).version
@@ -56,6 +64,8 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Architettura non valida'}
           node tools/verify-reference.mjs
           if($LASTEXITCODE -ne 0){throw 'Confronto motori fallito'}
+          python -m unittest discover -s tests/document-converter -v
+          if($LASTEXITCODE -ne 0){throw 'Test convertitore falliti'}
       - name: Crea setup e pacchetto aggiornamento
         run: |
           $compiler='C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
@@ -63,6 +73,14 @@ jobs:
           ./deployment/Build-Release.ps1 -Version $env:APP_VERSION -Compiler $compiler
       - name: Verifica installazione e rimozione
         run: ./deployment/Test-Installer.ps1 -Version $env:APP_VERSION
+      - name: Collaudo conversione con il motore distribuito
+        run: |
+          python tests/document-converter/integration.py
+          if($LASTEXITCODE -ne 0){throw 'Integrazione documentale fallita'}
+          Copy-Item artifacts/document-runtime/* tests/STA.Desktop.Smoke/bin/Release/net10.0-windows/DocumentEngine -Force
+          $env:STA_DOCUMENT_CACHE=Join-Path $env:RUNNER_TEMP 'ta-document-cache'
+          dotnet tests/STA.Desktop.Smoke/bin/Release/net10.0-windows/STA.Desktop.Smoke.dll --document-engine artifacts/document-integration/prepared.docx artifacts/document-integration/servizio.docx
+          if($LASTEXITCODE -ne 0){throw 'Servizio documentale WPF fallito'}
       - uses: actions/upload-artifact@v4
         with:
           name: STA-Calcolo-Installer

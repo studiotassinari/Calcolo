@@ -12,6 +12,11 @@ try {
     New-Item -ItemType Directory artifacts/publish/Updater -Force | Out-Null
     Copy-Item artifacts/updater/STA.Calcolo.Updater.exe artifacts/publish/Updater/STA.Calcolo.Updater.exe -Force
     Copy-Item deployment/INSTALLAZIONE.md artifacts/publish/INSTALLAZIONE.md -Force
+    # Il runtime resta compresso nel pacchetto: compatibile anche con l'aggiornatore delle versioni precedenti.
+    python deployment/Build-DocumentEngine.py
+    if($LASTEXITCODE -ne 0){throw 'Preparazione del motore documenti fallita'}
+    New-Item -ItemType Directory artifacts/publish/DocumentEngine -Force | Out-Null
+    Copy-Item artifacts/document-runtime/* artifacts/publish/DocumentEngine -Force
     & "$PSScriptRoot/Build-UpdatePackage.ps1" -Version $Version
     if(!$Compiler){$Compiler='C:\Program Files (x86)\Inno Setup 6\ISCC.exe'}
     if(!(Test-Path -LiteralPath $Compiler)){throw 'Compilatore Inno Setup 6 non trovato; specificare -Compiler'}

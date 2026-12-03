@@ -1,0 +1,81 @@
+<Window x:Class="STA.Calcolo.Desktop.Views.DocumentConverterWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Convertitore tabelle per RTF/DOCX · TA-Calcolo" Width="1180" Height="920" MinWidth="850" MinHeight="650"
+ Background="#F3F6F6" Foreground="#192845" WindowStartupLocation="CenterOwner">
+ <Window.Resources><ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Themes/Tassinari.xaml"/></ResourceDictionary.MergedDictionaries>
+  <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+  <Style x:Key="Section" TargetType="TextBlock"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,14,0,8"/></Style>
+  <Style x:Key="Hint" TargetType="TextBlock"><Setter Property="Foreground" Value="#526778"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="12"/></Style>
+  <Style x:Key="Editor" TargetType="TextBox"><Setter Property="AcceptsReturn" Value="True"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalScrollBarVisibility" Value="Auto"/><Setter Property="MinHeight" Value="66"/><Setter Property="Padding" Value="8"/></Style>
+ </ResourceDictionary></Window.Resources>
+ <DockPanel Margin="26" Background="#F3F6F6">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+   <TextBlock Text="Convertitore tabelle per RTF/DOCX" FontSize="27" FontWeight="SemiBold"/>
+   <TextBlock Text="Utility per allegati alle relazioni di calcolo" Foreground="#526778" FontSize="15" Margin="0,4,0,0"/>
+  </StackPanel>
+  <Border DockPanel.Dock="Bottom" BorderBrush="#D6E0E2" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,12,0,0">
+   <StackPanel><ProgressBar Value="{Binding Progress, Mode=OneWay}" Height="6" Maximum="100" Margin="0,0,0,10"/>
+    <DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+     <Button Content="Apri cartella" Command="{Binding OpenResultCommand}"/>
+     <Button Content="Annulla" Command="{Binding CancelCommand}"/>
+     <Button x:Name="ConvertButton" Content="Converti e salva DOCX" Command="{Binding ConvertCommand}" IsEnabled="{Binding CanConvert}" Padding="18,10"/>
+    </StackPanel><TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/></DockPanel>
+   </StackPanel>
+  </Border>
+  <ScrollViewer x:Name="ConverterScroll" VerticalScrollBarVisibility="Auto">
+   <StackPanel Margin="0,0,12,0">
+    <TextBlock Text="File di origine" FontWeight="SemiBold" Margin="0,0,0,5"/>
+    <DockPanel IsEnabled="{Binding Editable}"><Button DockPanel.Dock="Right" Content="Sfoglia…" Command="{Binding ChooseSourceCommand}"/><Button DockPanel.Dock="Right" Content="Rileggi" Command="{Binding ReloadCommand}"/><TextBox x:Name="SourcePath" Text="{Binding Source, Mode=OneWay}" IsReadOnly="True" VerticalContentAlignment="Center"/></DockPanel>
+    <TextBlock Text="Salva il risultato in" FontWeight="SemiBold" Margin="0,10,0,5"/>
+    <DockPanel IsEnabled="{Binding Editable}"><Button DockPanel.Dock="Right" Content="Sfoglia…" Command="{Binding ChooseDestinationCommand}"/><TextBox x:Name="OutputPath" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/></DockPanel>
+    <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+    <Border Background="#E4EFF0" CornerRadius="4" Padding="12" Margin="0,14,0,0"><TextBlock Text="Tabelle → testo allineato con | · Courier New 6 · L’originale resta invariato e Word rimane libero." TextWrapping="Wrap"/></Border>
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+     <StackPanel Grid.Column="0" Margin="0,0,22,0">
+      <TextBlock Text="Copertina e sommario" Style="{StaticResource Section}"/>
+      <CheckBox Content="Inserisci una copertina prima del capitolo 1" IsChecked="{Binding AddCover}" IsEnabled="{Binding Editable}"/>
+      <CheckBox Content="Mantieni la copertina già presente nel file" IsChecked="{Binding PreserveExistingCover}" Visibility="{Binding HasCover, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding Editable}" Margin="0,8,0,0"/>
+      <StackPanel IsEnabled="{Binding CoverEditable}">
+       <TextBlock Text="Titolo dell’opera (obbligatorio per la nuova copertina)" Margin="0,10,0,4"/>
+       <TextBox x:Name="CoverTitle" Style="{StaticResource Editor}" Text="{Binding CoverTitle, UpdateSourceTrigger=PropertyChanged}"/>
+       <TextBlock Text="Sottotitolo" Margin="0,8,0,4"/>
+       <TextBox Style="{StaticResource Editor}" Text="{Binding CoverSubtitle, UpdateSourceTrigger=PropertyChanged}"/>
+      </StackPanel>
+      <WrapPanel Margin="0,12,0,0"><CheckBox Content="Inserisci / rigenera il sommario Word" IsChecked="{Binding AddToc}" IsEnabled="{Binding Editable}" VerticalAlignment="Center"/><TextBlock Text="Livelli" VerticalAlignment="Center" Margin="16,0,5,0"/><ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding TocLevels}" IsEnabled="{Binding TocEditable}" Width="55"/></WrapPanel>
+      <TextBlock Text="Il sommario viene aggiornato dopo la conversione e rimane aggiornabile in Word." Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+      <CheckBox Content="Nuova pagina per i titoli di livello 1" IsChecked="{Binding HeadingPageBreak}" IsEnabled="{Binding Editable}" Margin="0,10,0,0"/>
+     </StackPanel>
+     <StackPanel Grid.Column="1">
+      <TextBlock Text="Anteprima copertina" Style="{StaticResource Section}"/>
+      <Border Background="White" BorderBrush="#CBD6DA" BorderThickness="1" Height="290" Padding="18" Opacity="0.95">
+       <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding CoverPreviewTitle}" FontSize="16" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding CoverPreviewSubtitle}" FontSize="14" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,20,0,0"/>
+       </StackPanel>
+      </Border>
+      <TextBlock Text="Anteprima indicativa. Il titolo viene centrato nella prima pagina." Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+     </StackPanel>
+    </Grid>
+    <TextBlock Text="Figure e descrizioni" Style="{StaticResource Section}"/>
+    <CheckBox Content="Elimina figure e relative descrizioni" IsChecked="{Binding RemoveImages}" IsEnabled="{Binding Editable}"/>
+    <TextBlock Text="Comprende le righe «Geometria», «Diagramma verifica…» e «Sezioni lorde». Conserva i titoli tecnici come «Geometria delle campate»." Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+    <TextBlock Text="Piè di pagina uguale su tutte le pagine" Style="{StaticResource Section}"/>
+    <WrapPanel IsEnabled="{Binding Editable}" Margin="0,0,0,8"><TextBlock Text="Parti da" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Footers}" SelectedItem="{Binding SelectedFooter}" DisplayMemberPath="Label" Width="245"/><TextBlock Text="Arial" VerticalAlignment="Center" Margin="20,0,8,0"/><ComboBox ItemsSource="{Binding FooterSizes}" SelectedItem="{Binding FooterSize}" Width="60"/><TextBlock Text="pt" VerticalAlignment="Center" Margin="6,0,0,0"/></WrapPanel>
+    <Grid IsEnabled="{Binding Editable}"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <StackPanel Margin="0,0,8,0"><TextBlock Text="Sinistra" Margin="0,0,0,4"/><TextBox Style="{StaticResource Editor}" Text="{Binding FooterLeft, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+     <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Centro" Margin="0,0,0,4"/><TextBox Style="{StaticResource Editor}" Text="{Binding FooterCenter, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+     <StackPanel Grid.Column="2"><TextBlock Text="Destra" Margin="0,0,0,4"/><TextBox Style="{StaticResource Editor}" Text="{Binding FooterRight, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+    </Grid>
+    <TextBlock Text="Campi automatici: {pagina}, {pagine}, {file}. Lascia vuote le caselle che non servono." Style="{StaticResource Hint}" Margin="0,5,0,8"/>
+    <Border Background="White" BorderBrush="#CBD6DA" BorderThickness="1" Padding="16" MinHeight="70">
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <TextBlock Text="{Binding PreviewLeft}" TextWrapping="Wrap" FontFamily="Arial" Margin="0,0,10,0"/>
+      <TextBlock Grid.Column="1" Text="{Binding PreviewCenter}" TextAlignment="Center" TextWrapping="Wrap" FontFamily="Arial"/>
+      <TextBlock Grid.Column="2" Text="{Binding PreviewRight}" TextAlignment="Right" TextWrapping="Wrap" FontFamily="Arial" Margin="10,0,0,0"/>
+     </Grid>
+    </Border>
+    <TextBlock Text="Nell’anteprima sono mostrati numeri di pagina di esempio." Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</Window>

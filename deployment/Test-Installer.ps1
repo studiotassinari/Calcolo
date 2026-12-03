@@ -14,6 +14,10 @@ try {
     $exe=Join-Path $destination 'STA.Calcolo.Desktop.exe'
     if((Get-Item $exe).VersionInfo.FileVersion -ne "$Version.0"){throw 'Versione installata non corrispondente'}
     if(!(Test-Path (Join-Path $destination 'Updater/STA.Calcolo.Updater.exe'))){throw 'Aggiornatore mancante'}
+    # La nuova utility deve essere disponibile anche su PC senza Office e senza rete.
+    foreach($part in @('runtime.json','LibreOffice-26.8.3.zip','convert_document.py','document_structure.py','rtf_tables.py')){
+        if(!(Test-Path (Join-Path $destination ('DocumentEngine/'+$part)))){throw "Motore documenti mancante: $part"}
+    }
     $personal=Join-Path $destination 'progetto-personale.json';Set-Content -LiteralPath $personal -Value 'documento di controllo'
     $before=(Get-FileHash -LiteralPath $personal).Hash
     Install
