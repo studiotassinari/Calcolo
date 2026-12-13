@@ -1,14 +1,12 @@
-TA-Calcolo 1.12.2 aggiorna la lettura delle verifiche nel modulo **Parapetti in acciaio**.
+TA-Calcolo 1.12.3 aggiorna il modulo **Parapetti in acciaio** con profili circolari cavi, importazione del frontespizio e stima dei pesi.
 
-- Finestra iniziale più ampia, fino a **1800 × 1100**, adattata all’area di lavoro disponibile.
-- Riepilogo sotto i dati di ciascun profilo con domanda, capacità e **solo C.S.**, in grassetto su sfondo verde chiaro se verificato o rosso chiaro se non verificato o da completare.
-- Tabella dei risultati con intestazioni e valori centrati, separatori verticali grigio scuro fra i gruppi di colonne e C.S. in grassetto verde scuro o rosso scuro.
-- Menu acciaio **S235, S275, S355, Personalizzato**: fy viene preimpostato rispettivamente a 235, 275 e 355 MPa ed è modificabile soltanto in modalità personalizzata. La scelta è salvata nel progetto; i valori dei progetti precedenti vengono conservati.
-- Prospetto con **somma delle luci fra gli assi** e **ingombro complessivo**, includendo metà larghezza del montante a ciascuna estremità. Per esempio: 4,000 m fra gli assi e 4,040 m fuori tutto con montanti larghi 40 mm.
-- **Momento resistente MRd** del montante più sollecitato rappresentato con linea verticale gialla e valore in grassetto, sulla stessa scala di MEd. Le nuove quote e il riferimento MRd compaiono anche nella relazione Word.
+- Profili **SHS** quadrati, **RHS** rettangolari e **CHS** circolari cavi, selezionabili indipendentemente per montante e mancorrente. I CHS sono disponibili anche nel progetto automatico dei profili.
+- Stima in tempo reale del peso del mancorrente, del singolo montante, di tutti i montanti, del totale e del peso al metro di parapetto. Il divisore è la somma delle campate fra gli assi. I pesi compaiono **solo nel programma**.
+- **Importa da TaGeco**: codice commessa con esempio *C26XXX* e pulsante **Importa**. Compila codice, progetto (luogo e oggetto) e ragione sociale del committente; usa la configurazione GeCa e l’account Windows sulla rete autorizzata. Gestisce codici non trovati, errori di accesso e risposte arrivate dopo una modifica dei campi.
+- Indicazione dello spessore più vicina alla sezione e completa di unità, per esempio **t = 4 mm**.
+- Quote **Somma campate** e indici **L₁, L₂, …** in pedice. Nella prima figura della relazione è riportata la sola somma delle campate; l’ingombro complessivo rimane disponibile nel programma.
+- Formule geometriche e limite locale dei CHS come **equazioni Word modificabili**, senza ripetizioni testuali. Relazione aggiornata con le omissioni richieste e senza il capitolo dei pesi.
 
-Restano il calcolo in tempo reale, i profili indipendenti, il progetto guidato dei profili e la relazione unica sul template TA con formule Word modificabili.
+La stima considera i soli profili in acciaio, con densità 7.850 kg/m³; il mancorrente ha lunghezza pari all’ingombro fuori tutto e ogni montante ha lunghezza pari all’altezza del parapetto. Piastre, fissaggi, saldature e tamponamenti non sono inclusi. Per sezioni personalizzate senza larghezza, la lunghezza del mancorrente è stimata sulla somma delle campate; con il solo montante non vengono inventati numero degli elementi e pesi complessivi.
 
-Per le sezioni definite mediante sole proprietà manuali, la larghezza geometrica non è deducibile: l’ingombro esterno viene indicato come da definire. Un C.S. numericamente favorevole non riceve il colore verde se restano condizioni di applicabilità da completare. I valori fy preimpostati non sostituiscono il riscontro del prodotto e dello spessore; un valore differente si inserisce con Personalizzato.
-
-Validazione: compilazione della soluzione, suite di calcolo e relazioni, collaudo WPF di selezione acciaio e ricalcolo, abilitazione di fy, conservazione dei file precedenti e dei valori personalizzati, annullamento dei risultati incompleti, anteprime delle quote e dei C.S. e controllo visivo della relazione Word generata.
+Validazione: proprietà CHS confrontate con valori tabellati indipendenti, limiti geometrici, assi e salvataggi; stima dei pesi e progetto dei profili; collaudo WPF di campi, quote e importazione; controlli Word con equazioni native, contenuti condizionali e impaginazione. Importazione TaGeco verificata anche sul servizio reale in sola lettura.

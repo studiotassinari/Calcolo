@@ -8,6 +8,8 @@ Scaricare il setup dalla [release più recente](https://github.com/studiotassina
 
 ## Avvio per sviluppatori
 
+La versione **1.12.3** aggiunge profili cavi CHS e denominazioni SHS/RHS/CHS, stima dei pesi nel programma, importazione del frontespizio da TaGeco e relazione Word aggiornata con formule native e quote delle campate.
+
 La versione **1.12.2** aggiunge quote complessive e MRd nel disegno, riepiloghi con C.S. colorati, selezione S235/S275/S355/Personalizzato e risultati centrati con separatori.
 
 La versione **1.12.1** ha aggiornato i parapetti con calcolo in tempo reale, piatti pieni, valori iniziali 40×40×4 e piatto 40×10, progetto assistito dei profili, raggi automatici, carico distribuito e anteprima del montante critico. La verifica della deformazione disattivata viene completamente omessa dalla relazione.

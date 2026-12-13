@@ -9,7 +9,7 @@ Il modulo verifica le sezioni dei montanti e, se attivato, del mancorrente sotto
 - Montanti incastrati alla base. Senza mancorrente, Fk = Hk·i con interasse tributario i.
 - **Luci tutte uguali** attivo inizialmente: solo L1 è modificabile; le altre luci, in grigio, si aggiornano insieme. Disattivando la spunta si modificano le singole campate. I file precedenti con luci diseguali restano indipendenti, preservando la geometria.
 - Mancorrente opzionale: da 2 a 20 appoggi, da 1 a 19 campate anche diseguali. Due appoggi danno una trave appoggiata; da tre appoggi il mancorrente è continuo, senza cerniere interne o sbalzi.
-- Sezioni indipendenti: SHS, RHS con raggio automatico, piatti rettangolari pieni, HEA/HEB/HEM da sagomario, oppure proprietà manuali. I valori iniziali sono montante SHS 40×40×4 e mancorrente PIATTO 40×10 in piano (b=40, h=10 mm), flessione attorno a z per la spinta orizzontale. Sono dati iniziali, non un dimensionamento automaticamente verificato. Asse y: inerzia b·h³/12; asse z: h·b³/12. Proprietà manuali in cm², cm³ e cm⁴.
+- Sezioni indipendenti: SHS (quadrati cavi), RHS (rettangolari cavi) con raggio automatico, CHS (circolari cavi), piatti rettangolari pieni, HEA/HEB/HEM da sagomario, oppure proprietà manuali. I valori iniziali sono montante SHS 40×40×4 e mancorrente PIATTO 40×10 in piano (b=40, h=10 mm), flessione attorno a z per la spinta orizzontale. Sono dati iniziali, non un dimensionamento automaticamente verificato. Asse y: inerzia b·h³/12; asse z: h·b³/12. Proprietà manuali in cm², cm³ e cm⁴.
 - **Verifica deformazione in sommità** non selezionata inizialmente. Se attivata, confronta lo spostamento dei montanti sotto Hk con il limite in mm scelto dal progettista. Non verifica la freccia relativa del mancorrente.
 
 Il calcolo avviene in tempo reale a ogni modifica. Un dato incompleto o non valido cancella subito i risultati e disabilita la relazione. Le alternative di progetto vengono cancellate dopo ogni modifica, per impedirne l’applicazione su dati diversi da quelli verificati. Apri e Salva conservano il progetto JSON, comprese le scelte dei componenti.
@@ -26,6 +26,8 @@ Per gli scatolari si usano raccordi concentrici e aree di taglio delle sole part
 
 Le sezioni automatiche di classe 4 non ricevono un esito favorevole: occorre usare la modalità manuale con proprietà efficaci e classe dichiarata. Per H, proprietà manuali e piatti in flessione sull’asse forte il progettista deve dichiarare un ritegno efficace contro l'instabilità flesso-torsionale; altrimenti l'esito resta «Da completare». Le verifiche mostrate sono di sezione, non una verifica globale della membratura o del parapetto completo. Ancoraggi, piastre, saldature, tamponamenti, torsione e altri carichi richiedono verifiche separate.
 
+Per i CHS si immettono diametro esterno D e spessore t, in mm, con 0 < 2t < D. Il diametro interno è d=D−2t; A=π(D²−d²)/4, Iy=Iz=π(D⁴−d⁴)/64, Wel,y=Wel,z=2I/D e Av=2A/π (NTC 2018 [4.2.23]). Si applica il limite di classe 3 D/t≤90ε² della Tab. 4.2.V; sezioni oltre limite non sono dichiarate verificate. Gli assi baricentrici sono equivalenti. Anche i CHS sono disponibili in **Progetta profilo**, tramite una griglia di diametri e spessori nominali da riscontrare commercialmente.
+
 Per i piatti pieni si usano A=b·h, Iy=b·h³/12, Iz=h·b³/12 e i moduli elastici corrispondenti. L’area resistente a taglio è 2A/3, coerente con la tensione tangenziale massima elastica del rettangolo. Si adotta il limite geometrico cautelativo lato maggiore/spessore ≤14ε; fuori limite occorre una valutazione specifica. La flessione sull’asse debole non richiede la dichiarazione di ritegno; per l’asse forte rimane necessaria. Non si introduce una verifica globale di instabilità.
 
 I risultati riportano prima i momenti e poi i tagli. I coefficienti mostrati sono **C.S.ₘ=MRd/MEd** e **C.S.ᵥ=VRd/VEd**, con verifica soddisfatta per C.S.≥1, oltre alle condizioni di applicabilità. Per il controllo in sommità attivo, C.S.=δamm/δ. Il motore conserva internamente i rapporti azione/resistenza per i confronti, senza cambiare gli esiti delle verifiche. La notazione non è una semplice sostituzione del simbolo η: i valori visualizzati sono reciproci.
@@ -36,7 +38,7 @@ La finestra si apre a 1800 × 1100, entro l’area di lavoro disponibile. Sotto 
 
 La tabella dei risultati centra intestazioni e valori e separa con linee grigio scuro i dati geometrici, la flessione, il taglio e lo spostamento. I coefficienti sono in grassetto verde scuro o rosso scuro; un controllo inattivo resta un trattino neutro.
 
-Il prospetto quota la somma delle luci fra gli assi e, sotto, l’ingombro esterno: somma luci + b/2 + b/2, con b larghezza del montante. Le quote sono in m e le aggiunte terminali in mm. Per proprietà di sezione manuali, prive di larghezza geometrica, l’ingombro è indicato come da definire. Il diagramma del montante critico aggiunge la verticale gialla di MRd e il valore in grassetto: la scala comune include sia MEd sia MRd. Entrambe le nuove indicazioni sono riportate nella relazione Word.
+Il prospetto quota la somma delle campate fra gli assi e, sotto, l’ingombro esterno: somma campate + b/2 + b/2, con b larghezza del montante. Le quote sono in m e le aggiunte terminali in mm. Per proprietà di sezione manuali, prive di larghezza geometrica, l’ingombro è indicato come da definire. Il diagramma del montante critico aggiunge la verticale gialla di MRd e il valore in grassetto: la scala comune include sia MEd sia MRd. Nella prima figura della relazione compare solo la quota «Somma campate»; l’ingombro totale e la scomposizione delle aggiunte terminali restano nel programma. Gli indici delle luci sono in pedice: L₁, L₂, …, L₁₉.
 
 Il pulsante è presente nell’editor di ciascun componente e propone fino a sei alternative verificate, ordinate per massa. La ricerca riguarda tutte le famiglie oppure soltanto quella selezionata; per proprietà manuali si cercano le altre famiglie. Si applica la riga scelta con **Usa profilo selezionato**. Vengono verificate le azioni correnti e, per il montante, anche il limite in sommità quando attivo. Un profilo verificato per il mancorrente non implica che i montanti siano verificati, e viceversa. I profili senza le condizioni di applicabilità richieste non vengono proposti.
 
@@ -46,7 +48,23 @@ Sotto la figura di ciascun profilo si leggono Wₑₗ in cm³ e I in cm⁴ per y
 
 Il carico lineare è rappresentato con frecce uniformi lungo una linea continua, in vista in pianta, per chiarire la direzione orizzontale normale al parapetto. Il prospetto evidenzia il montante col massimo |MEd|. Accanto è mostrata la sua mensola, con altezza, Fk e FEd in kN e diagramma triangolare MEd in kNm; gli stessi elementi compaiono nella relazione. Il diagramma del mancorrente riporta i momenti agli appoggi e agli estremi in campata; per più di sei campate si quotano gli estremi globali per evitare sovrapposizioni. Nelle tabelle dei risultati sono riportate anche altezza, Fk e FEd in testa per ciascun montante; queste colonne non sono attribuite alla riga del mancorrente.
 
+## Stima dei pesi
+
+Solo nei risultati del programma vengono stimati peso del mancorrente, peso di un singolo montante, somma dei montanti, peso complessivo e peso al metro di parapetto. Le quantità espresse in kg sono masse nominali: si usa densità 7.850 kg/m³ e area geometrica della sezione (oppure area A dichiarata per proprietà manuali).
+
+Ogni montante ha lunghezza h; il numero è pari alle campate + 1. Il mancorrente ha lunghezza pari all’ingombro fuori tutto, cioè somma campate + larghezza montante (D per CHS). Il totale è la somma di mancorrente e montanti; **kg/m = totale / somma delle campate fra gli assi**. Piastre, fissaggi, saldature e tamponamenti non sono inclusi. La stima non aggiunge carichi alle verifiche strutturali.
+
+Per proprietà manuali senza larghezza, la lunghezza del mancorrente è stimata sulla somma delle campate ed è dichiarata tale. Se il mancorrente è disattivato manca lo schema completo: si mostra il peso del singolo montante senza inventare numero dei montanti e totali.
+
+## Importazione da TaGeco
+
+Nel frontespizio, «Importa da TaGeco» contiene il codice con segnaposto *C26XXX* e il pulsante «Importa». La ricerca usa il codice completo e la corrispondenza esatta, anche fra commesse chiuse. Compila commessa, progetto (luogo e oggetto) e ragione sociale del committente; titolo della relazione e codice documento restano quelli del calcolo perché non provengono dall’anagrafica della commessa. In caso di errore o modifica dei campi durante l’attesa non applica una risposta superata.
+
+Il servizio legge la configurazione GeCa già presente sul PC (impostazione personale, registro della macchina, vecchio geca.json) e usa l’account Windows. Richiede l’accesso dalla rete autorizzata da TaGeco; un accesso esclusivamente interattivo con Microsoft viene segnalato. Esegue soltanto GET su stato, ricerca e scheda: non modifica il gestionale e non importa dati economici. Le credenziali non seguono reindirizzamenti automatici. L’eventuale passaggio a HTTPS deve essere annunciato dal servizio sullo stesso server.
+
 ## Relazione
+
+La stima dei pesi non viene esportata. La tabella dei dati generali omette lo stato attivo/disattivo del mancorrente; il suo capitolo compare solo quando richiesto. Sono omesse le note generali escluse nel documento annotato, mentre restano le formule, le ipotesi e gli esiti delle verifiche. Le espressioni CHS sono equazioni Word native, senza ripetizioni nelle note testuali.
 
 Dopo il salvataggio il DOCX viene aperto tramite l’app predefinita di Windows. Se manca un’associazione o l’apertura fallisce, il documento rimane salvato e il percorso è indicato nel messaggio. Annullando il salvataggio non viene aperto alcun documento.
 
@@ -63,3 +81,5 @@ Non deriva da un motore storico: si tratta di un nuovo modulo. Le ipotesi e le d
 Fonte normativa: [D.M. 17 gennaio 2018, NTC 2018](https://www.ediltecnico.it/wp-content/uploads/2023/03/NTC-2018-dm-17-gennaio-2018.pdf).
 
 Raggi nominali: [Steel for Life — proprietà delle sezioni e riferimenti EN 10219-2](https://www.steelforlifebluebook.co.uk/explanatory-notes/ec3-ukna/properties/).
+
+Proprietà CHS e confronto tabellare: [Eurocode Applied — CHS](https://eurocodeapplied.com/design/en1993/chs-design-properties). Classificazione: [NTC 2018, Tab. 4.2.V e formula 4.2.23](https://www.reluis.it/images/normativa/NTC-2018%20-%20dm%2017%20gennaio%202018.pdf).

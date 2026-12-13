@@ -11,24 +11,52 @@ public sealed class ParapetViewModel : ObservableObject
     public const string ModuleId="parapetti";
     private readonly IFileService files;
     private readonly IParapetReportService reports;
+    private readonly ITaGecoJobService jobs;
+    private int reportRevision;
+    private bool importing;
+    private string importStatus="";
     private bool loading, syncingSpans, equalSpans=true, handrailEnabled=true, checkDeflection, patterns=true;
     private string supportCount="2", title="Parapetto in acciaio", status="", loadPreset="3", steelGrade="S275";
     private ParapetResult? result; private ParapetProject? calculated;
-    public ParapetViewModel(IFileService files,IParapetReportService? reports=null)
+    public ParapetViewModel(IFileService files,IParapetReportService? reports=null,ITaGecoJobService? jobs=null)
     {
-        this.files=files;this.reports=reports??new ParapetReportService();
-        Job=new("Commessa","",Invalidate); ProjectName=new("Progetto","",Invalidate); Client=new("Committente","",Invalidate); DocumentCode=new("Codice documento","REL01",Invalidate);
+        this.files=files;this.reports=reports??new ParapetReportService();this.jobs=jobs??new TaGecoJobService();
+        Job=new("Commessa","",ReportFieldChanged); ProjectName=new("Progetto","",ReportFieldChanged); Client=new("Committente","",ReportFieldChanged); DocumentCode=new("Codice documento","REL01",ReportFieldChanged);
         Height=new("Altezza parapetto h [m]","1,10",Invalidate); Spacing=new("Interasse tributario i [m]","1,20",Invalidate);
         Hk=new("Hk caratteristico [kN/m]","3",Invalidate); GammaQ=new("Coefficiente γQ","1,50",Invalidate); GammaM=new("Coefficiente γM0","1,05",Invalidate);
         Fy=new("fy effettivo [MPa]","275",Invalidate); E=new("Modulo E [MPa]","210000",Invalidate); Limit=new("Limite δ sommità [mm]","10",Invalidate);
         Post=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Post,same)); Handrail=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Handrail,same));
         OpenCommand=new(()=>Run(Open)); SaveCommand=new(()=>Run(Save)); CalculateCommand=new(()=>Run(Calculate));
         WordCommand=new(()=>Run(Word),()=>Result is not null);
+        ImportCommand=new(()=>_=ImportJobAsync(),()=>!Importing&&TaGecoJobService.ValidCode(Job.Text));
         Load(new());
     }
     public RelayCommand OpenCommand {get;} public RelayCommand SaveCommand {get;} public RelayCommand CalculateCommand {get;} public RelayCommand WordCommand {get;}
+    public RelayCommand ImportCommand {get;}
+    public bool Importing {get=>importing;private set{if(Set(ref importing,value))ImportCommand.Refresh();}}
+    public string ImportStatus {get=>importStatus;private set=>Set(ref importStatus,value);}
+    private void ReportFieldChanged(){reportRevision++;ImportCommand?.Refresh();if(!Importing)ImportStatus="";Invalidate();}
+    /// <summary>Importazione asincrona: la risposta si applica solo al frontespizio che l'ha richiesta.</summary>
+    public async Task ImportJobAsync()
+    {
+        if(!ImportCommand.CanExecute(null))return;
+        int revision=reportRevision;string code=Job.Text.Trim().ToUpperInvariant();
+        Importing=true;ImportStatus="Importazione da TaGeco…";
+        try
+        {
+            var job=await jobs.ImportAsync(code);
+            if(revision!=reportRevision){ImportStatus="Dati modificati durante l'importazione: premere di nuovo Importa.";return;}
+            loading=true;
+            try{Job.Text=job.Code;ProjectName.Text=job.Project;Client.Text=job.Client;}
+            finally{loading=false;}
+            Invalidate();ImportStatus=job.Client.Length==0?$"Commessa {job.Code} importata. Committente non presente in TaGeco.":$"Commessa {job.Code} importata.";
+        }
+        catch(Exception ex)when(ex is InvalidOperationException or ArgumentException or System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException or System.Text.Json.JsonException or System.Net.Http.HttpRequestException or OperationCanceledException)
+        {ImportStatus=ex is OperationCanceledException?"TaGeco non risponde in tempo. Riprovare.":ex is System.Net.Http.HttpRequestException?"TaGeco non raggiungibile. Verificare la rete e riprovare.":ex.Message;}
+        finally{Importing=false;}
+    }
     public ParapetField Job {get;} public ParapetField ProjectName {get;} public ParapetField Client {get;} public ParapetField DocumentCode {get;}
-    public ParapetField[] ReportFields => [Job,ProjectName,Client,DocumentCode];
+    public ParapetField[] ReportFields => [ProjectName,Client,DocumentCode];
     public ParapetField Height {get;} public ParapetField Spacing {get;} public ParapetField Hk {get;} public ParapetField GammaQ {get;} public ParapetField GammaM {get;}
     public ParapetField Fy {get;} public ParapetField E {get;} public ParapetField Limit {get;}
     public ParapetField[] Loads => [Hk,GammaQ,GammaM];
@@ -66,12 +94,25 @@ public sealed class ParapetViewModel : ObservableObject
     public ParapetResult? Result {get=>result;private set {Set(ref result,value);
         Post.UpdateChecks(value?.Posts??[],calculated?.CheckTopDeflection==true?calculated.DeflectionLimit:null);
         Handrail.UpdateChecks(value?.Handrail is { } rail?[rail]:[],null);
-        Changed(nameof(Rows));Changed(nameof(Notes));Changed(nameof(Outcome));WordCommand?.Refresh();}}
+        Changed(nameof(Rows));Changed(nameof(WeightRows));Changed(nameof(WeightNote));Changed(nameof(Notes));Changed(nameof(Outcome));WordCommand?.Refresh();}}
     public string Notes=>Result is null?"":string.Join(Environment.NewLine,Result.Notes);
     public string Outcome=>Result is null?"Completare i dati di calcolo":Result.Passed?"Verifiche elencate soddisfatte":"Verifiche non soddisfatte o da completare";
     public IReadOnlyList<ParapetResultRow> Rows=>Result is null||calculated is null?[]:
         Result.Posts.Select(r=>new ParapetResultRow(r,calculated.Height,calculated.GammaQ,true))
         .Concat(Result.Handrail is null?[]:[new ParapetResultRow(Result.Handrail,calculated.Height,calculated.GammaQ,false)]).ToArray();
+    private ParapetWeightEstimate? Weights=>Result is not null&&calculated is not null?ParapetWeights.Calculate(calculated,Result):null;
+    public string WeightNote=>Weights?.Note??"Completare i dati per stimare i pesi.";
+    public IReadOnlyList<ParapetWeightRow> WeightRows
+    {
+        get {
+            var w=Weights;if(w is null)return [];
+            string N(double? value,string unit)=>value is double n?n.ToString("0.##",CultureInfo.GetCultureInfo("it-IT"))+" "+unit:"—";
+            return [new("Peso mancorrente",N(w.Handrail,"kg")),new("Peso singolo montante",N(w.SinglePost,"kg")),
+                new(w.PostCount is int count?$"Peso di tutti i montanti ({count})":"Peso di tutti i montanti",N(w.AllPosts,"kg")),
+                new("Peso complessivo",N(w.Total,"kg")),new("Peso al metro di parapetto",N(w.PerMetre,"kg/m")),
+                new("Somma campate · divisore",N(w.SpanLength,"m")),new("Lunghezza mancorrente",N(w.HandrailLength,"m"))];
+        }
+    }
     public ParapetProject? Preview {get {try{return Build();}catch(ArgumentException){return null;}}}
     private void Invalidate()
     {
@@ -84,7 +125,7 @@ public sealed class ParapetViewModel : ObservableObject
     {
         if(!int.TryParse(SupportCount,out int n)||n is <2 or >20)return;
         while(Spans.Count>n-1)Spans.RemoveAt(Spans.Count-1);
-        while(Spans.Count<n-1)Spans.Add(new($"Luce L{Spans.Count+1} [m]",Spans.LastOrDefault()?.Text??"1,20",SpanChanged));
+        while(Spans.Count<n-1)Spans.Add(new($"Luce {ParapetDimensions.SpanLabel(Spans.Count+1)} [m]",Spans.LastOrDefault()?.Text??"1,20",SpanChanged));
         SynchronizeSpans();
         Changed(nameof(Scheme));
     }
@@ -109,7 +150,7 @@ public sealed class ParapetViewModel : ObservableObject
     private static SectionInput OptionalSection(ParapetSectionViewModel field) { try{return field.Build();}catch(ArgumentException){return new();} }
     public void Load(ParapetProject p)
     {
-        loading=true;
+        reportRevision++;ImportStatus="";loading=true;
         try {
             Job.Text=p.JobCode;ProjectName.Text=p.ProjectName;Client.Text=p.Client;DocumentCode.Text=p.DocumentCode;
             Title=p.Title;HandrailEnabled=p.HandrailEnabled;CheckDeflection=p.CheckTopDeflection;Patterns=p.PatternLoading;EqualSpans=p.EqualSpans&&p.Spans.Distinct().Count()<=1;
@@ -159,3 +200,6 @@ public sealed class ParapetResultRow(MemberCheck r,double height,double gammaQ,b
     public string SafetyDelta=>r.DeflectionSafetyFactor is double d?N(d):"—";
     public string Outcome=>!r.Applicable?"Da completare":r.Passed?"Soddisfatta":"Non soddisfatta";
 }
+
+/// <summary>Valore della stima dei pesi formattato per la tabella dell’interfaccia.</summary>
+public sealed record ParapetWeightRow(string Label,string Value);

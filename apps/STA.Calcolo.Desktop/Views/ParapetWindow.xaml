@@ -9,6 +9,10 @@
  <DataTemplate x:Key="Field"><Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
  <TextBox Grid.Column="1" Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" HorizontalContentAlignment="Right"/></Grid></DataTemplate>
+ <!-- I testi importati possono andare a capo senza restringere i campi numerici della geometria. -->
+ <DataTemplate x:Key="FrontMatterField"><Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition/></Grid.ColumnDefinitions>
+ <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
+ <TextBox Grid.Column="1" Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" MinHeight="32" VerticalContentAlignment="Center"/></Grid></DataTemplate>
  <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="16"/><Setter Property="Margin" Value="0,0,0,10"/></Style>
  <!-- Intestazioni e valori condividono il centro della colonna, anche nei gruppi separati. -->
  <Style x:Key="ResultHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}"><Setter Property="HorizontalContentAlignment" Value="Center"/></Style>
@@ -33,7 +37,17 @@
  <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,4,0">
  <Border Style="{StaticResource Panel}"><StackPanel><TextBlock Text="Geometria e schema" Style="{StaticResource Heading}"/>
  <TextBlock Text="Titolo della relazione"/><TextBox Text="{Binding Title,UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
- <Expander Header="Frontespizio e intestazione" Margin="0,2,0,8"><ItemsControl ItemsSource="{Binding ReportFields}" ItemTemplate="{StaticResource Field}"/></Expander>
+ <Expander Header="Frontespizio e intestazione" IsExpanded="True" Margin="0,2,0,8"><StackPanel x:Name="FrontMatterPanel">
+ <TextBlock Text="Importa da TaGeco" FontWeight="SemiBold" Margin="0,6,0,4"/>
+ <Grid Margin="0,0,0,5"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+ <Grid><TextBox x:Name="JobImportField" Text="{Binding Job.Text,UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper" ToolTip="Codice commessa" Padding="7,5"/>
+ <!-- Esempio in corsivo: scompare quando viene digitato il codice e non entra nel progetto. -->
+ <TextBlock x:Name="JobCodePlaceholder" Text="C26XXX" FontStyle="Italic" Foreground="#667786" Margin="8,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Job.Text}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Grid>
+ <Button x:Name="ImportJobButton" Grid.Column="1" Content="Importa" Command="{Binding ImportCommand}" Margin="8,0,0,0"/>
+ </Grid>
+ <TextBlock Text="{Binding ImportStatus}" Foreground="#135F6E" FontSize="11" TextWrapping="Wrap"/>
+ <ItemsControl ItemsSource="{Binding ReportFields}" ItemTemplate="{StaticResource FrontMatterField}"/>
+ </StackPanel></Expander>
  <ContentControl Content="{Binding Height}" ContentTemplate="{StaticResource Field}"/>
  <TextBlock Text="Montanti a mensola incastrata alla base" FontSize="11" Foreground="#526778" Margin="0,4,0,8"/>
  <CheckBox x:Name="EnableHandrail" Content="Verifica anche il mancorrente" IsChecked="{Binding HandrailEnabled}" FontWeight="SemiBold" Margin="0,6"/>
@@ -90,6 +104,14 @@
  <DataGridTextColumn ElementStyle="{StaticResource ResultText}" Header="δ [mm]" HeaderStyle="{StaticResource ResultGroupHeader}" CellStyle="{StaticResource ResultGroupCell}" Binding="{Binding Delta}" Width="80"/><DataGridTextColumn Header="C.S. SLE" ElementStyle="{StaticResource SafetyDeltaText}" Binding="{Binding SafetyDelta}" Width="80"/>
  <DataGridTextColumn ElementStyle="{StaticResource ResultText}" Header="Esito" Binding="{Binding Outcome}" Width="140"/>
  </DataGrid.Columns></DataGrid>
+ <Border x:Name="WeightPanel" MaxWidth="760" HorizontalAlignment="Left" Style="{StaticResource Panel}" Margin="0,14,0,0"><StackPanel>
+ <TextBlock Text="Stima dei pesi" Style="{StaticResource Heading}"/>
+ <ItemsControl ItemsSource="{Binding WeightRows}"><ItemsControl.ItemTemplate><DataTemplate>
+ <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="140"/></Grid.ColumnDefinitions>
+ <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding Value}" TextAlignment="Right" FontWeight="Bold"/>
+ </Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+ <TextBlock Text="{Binding WeightNote}" TextWrapping="Wrap" FontSize="11" Foreground="#526778" Margin="0,10,0,0"/>
+ </StackPanel></Border>
  <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" Margin="0,15" Foreground="#526778" LineHeight="22"/>
  </StackPanel></ScrollViewer></TabItem>
  </TabControl></Grid></DockPanel>

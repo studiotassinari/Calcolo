@@ -44,6 +44,19 @@ public static class ParapetSections
             name = $"{s.Family} {h:g} × {b:g} × {t:g} (r={r:g} mm)";
             note = "Scatolare formato a freddo: raggio esterno nominale automatico secondo EN 10219-2:2019 A.3. Riscontrare il prodotto. Verifica elastica, limite di classe 3.";
         }
+        else if (s.Family == "CHS")
+        {
+            double diameter=s.Diameter,t=s.T;Positive(diameter,"Diametro esterno D");Positive(t,"Spessore t");
+            if(2*t>=diameter)throw new ArgumentException("CHS: occorre 0 < 2t < D.");
+            double inner=diameter-2*t;
+            // Corona circolare in mm: EN 10219-2, A.2. Gli assi baricentrici hanno proprietà identiche.
+            a=Math.PI*t*(diameter-t);iy=iz=Math.PI/64*(diameter*diameter-inner*inner)*(diameter*diameter+inner*inner);
+            wy=wz=2*iy/diameter;avy=avz=2*a/Math.PI; // NTC 2018 [4.2.23].
+            local=diameter/t<=90*eps*eps; // Limite di classe 3, NTC 2018 Tab. 4.2.V.
+            stability=true;
+            name=$"CHS {diameter:g} × {t:g}";
+            note="Circolare cavo: d=D−2t; A=π(D²−d²)/4; I=π(D⁴−d⁴)/64; Wel=2I/D. Av=2A/π (NTC 2018 [4.2.23]). Verifica elastica, limite di classe 3 D/t ≤ 90ε²; proprietà identiche attorno a y e z.";
+        }
         else if (s.Family == "FLAT")
         {
             double b=s.B,h=s.H; Positive(b,"Larghezza piatto");Positive(h,"Altezza piatto");

@@ -38,6 +38,7 @@ public sealed record SectionInput
     public double B { get; init; } = 40;
     public double H { get; init; } = 40;
     public double T { get; init; } = 4;
+    public double Diameter { get; init; } = 48.3;
     public double Radius { get; init; } = 8;
     public string Axis { get; init; } = "y";
     public string Name { get; init; } = "SEZ-01";

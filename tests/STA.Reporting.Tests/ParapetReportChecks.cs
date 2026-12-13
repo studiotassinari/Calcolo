@@ -9,9 +9,11 @@ internal static class ParapetReportChecks
     public static void Run(byte[] figure)
     {
         XNamespace w="http://schemas.openxmlformats.org/wordprocessingml/2006/main",m="http://schemas.openxmlformats.org/officeDocument/2006/math";
-        foreach(bool rail in new[]{true,false})foreach(bool deflection in new[]{true,false})
+        // Si verificano sia le sezioni predefinite sia i CHS, con componenti e deformazione opzionali.
+        foreach(bool circular in new[]{false,true})foreach(bool rail in new[]{true,false})foreach(bool deflection in new[]{true,false})
         {
             var p=new ParapetProject{HandrailEnabled=rail,CheckTopDeflection=deflection,JobCode="C26000",ProjectName="Prova parapetto",Client="Committente di prova"};
+            if(circular)p=p with{Post=new(){Family="CHS",Diameter=88.9,T=4},Handrail=new(){Family="CHS",Diameter=48.3,T=3.2}};
             var chapter=ParapetReportBuilder.Build(p,ParapetCalculator.Calculate(p),figure,figure,figure,figure);
             byte[] data=ParapetTemplateWriter.Write(p,chapter,new DateOnly(2026,12,13));
             using var zip=new ZipArchive(new MemoryStream(data));
@@ -30,6 +32,19 @@ internal static class ParapetReportChecks
                 if(row.Contains("MEd [kNm]")&&row.Contains("VEd [kN]"))Check(row.IndexOf("MEd",StringComparison.Ordinal)<row.IndexOf("VEd",StringComparison.Ordinal),"ordine momento/taglio");
             }
             Check(body.Contains("Altezza e forza in testa ai montanti")&&body.Contains("Fk testa [kN]")&&body.Contains("h [m]"),"altezza e forze nei risultati");
+            // Le omissioni richieste valgono per ogni nuova stampa, non solo per l'anteprima.
+            Check(!body.Contains("peso",StringComparison.OrdinalIgnoreCase)&&!body.Contains("pesi",StringComparison.OrdinalIgnoreCase)&&!body.Contains("[kg"),"pesi presenti nella relazione");
+            Check(!body.Contains("Il valore Hk deve essere scelto")&&!body.Contains("Non è automaticamente imposto")&&
+                !body.Contains("Ancoraggi, piastre, saldature")&&!body.Contains("Mancorrente prismatico su appoggi ideali")&&
+                !body.Contains("Gli esiti riguardano le verifiche elencate"),"testo annotato in rosso ancora presente");
+            Check(!chapter.Blocks.OfType<ChapterTable>().Any(t=>t.Caption=="Dati generali"&&t.Rows.Any(row=>row[0]=="Mancorrente")),"stato mancorrente ancora nei dati generali");
+            if(circular)
+            {
+                var geometry=xml.Descendants(m+"oMath").Where(eq=>eq.Descendants(m+"f").Any(f=>f.Element(m+"den")?.Value=="64")).ToArray();
+                Check(geometry.Length==(rail?2:1)&&geometry.All(eq=>eq.Descendants(m+"f").Count()==3),"formule CHS mancanti o non native: inerzia, modulo elastico, area di taglio");
+                Check(!body.Contains("A=π")&&!body.Contains("I=π")&&!body.Contains("Wel=2I/D")&&!body.Contains("D/t ≤"),"formule CHS ripetute come testo ordinario");
+            }
+            if(rail)Check(body.Contains("L₁")&&!body.Contains("L1"),"indice della campata non in pedice");
             Check(body.Contains("Risultati del mancorrente")==rail,"capitolo mancorrente non coerente");
             Check(body.Contains("Deformazione della sommità sotto Hk")==deflection,"tabella SLE non coerente");
             if(!deflection)
