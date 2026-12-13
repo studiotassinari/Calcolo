@@ -30,6 +30,13 @@ internal static class Program
     static int Main(string[] args)
     {
         if (args is ["--document-engine", var input, var output]) return DocumentConverterIntegration.RunAsync(input, output).GetAwaiter().GetResult();
+        // Il collaudo mirato crea soltanto la finestra del nuovo modulo, fuori dallo schermo.
+        if (args is ["--parapetti"])
+        {
+            var testApp = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            testApp.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/STA.Calcolo.Desktop;component/Themes/Tassinari.xaml", UriKind.Relative) });
+            ParapetSmoke.Run(Render); testApp.Shutdown(); return 0;
+        }
         CheckSaveDirectories();
         // Nome visibile del programma: collegamenti delle vecchie installazioni e descrizione dell'eseguibile.
         ShortcutSmoke.Run();
@@ -53,6 +60,7 @@ internal static class Program
         SeismicSpectraSmoke.Run(Render);
         // Finestra MVVM del vento sulle costruzioni: ricalcolo a ogni modifica.
         WindBuildingSmoke.Run(Render);
+        ParapetSmoke.Run(Render);
         // Verifica le nuove interfacce senza richieste cartografiche di rete.
         ScientificSmoke.Run(Render);
         var masonry=new MasonryViewModel(files);masonry.ExampleCommand.Execute(null);masonry.CalculateCommand.Execute(null);

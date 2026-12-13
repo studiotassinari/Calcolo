@@ -50,3 +50,6 @@ foreach(var (name,p) in new[]{("affiancati",compound),("piu-cerchiature",multi),
 RetainingWallReportChecks.Run(logo,regular,bold);
 // Capitolo del vento sulle costruzioni scritto sul modello Word aziendale.
 WindChapterChecks.Run(logo);
+
+// Verifica del nuovo modulo parapetti.
+ParapetReportChecks.Run(logo);

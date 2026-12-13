@@ -36,7 +36,8 @@
         "STA.Muratura.Core",
         "STA.Taglio.Core",
         "STA.MuroSostegno.Core",
-        "STA.Carichi.Vento.Core"
+        "STA.Carichi.Vento.Core",
+        "STA.Parapetti.Core"
       ]
     },
     {
@@ -142,6 +143,13 @@
       "id": "STA.Taglio.Core",
       "project": "src/STA.Taglio.Core/STA.Taglio.Core.csproj",
       "dependencies": []
+    },
+    {
+      "id": "STA.Parapetti.Core",
+      "project": "src/STA.Parapetti.Core/STA.Parapetti.Core.csproj",
+      "dependencies": [
+        "STA.Profilati.Core"
+      ]
     }
   ]
 }

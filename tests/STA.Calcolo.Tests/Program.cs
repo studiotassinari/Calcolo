@@ -7,6 +7,8 @@ using STA.Plinti.Core;
 using STA.Geometria;
 using STA.Geometria.Masse;
 
+// Casi analitici e inviluppi del nuovo modulo.
+ParapetChecks.Run();
 var request = CalculationFiles.ReadRequest(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plinti-example.json")));
 var p = request.Parameters; var r = request.Reactions[0]; int count = 0;
 void Test(string name, Action test) { test(); count++; Console.WriteLine("PASS " + name); }
