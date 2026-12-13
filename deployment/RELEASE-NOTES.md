@@ -1,15 +1,16 @@
-TA-Calcolo 1.12.0 aggiunge il modulo **Parapetti in acciaio**.
+TA-Calcolo 1.12.1 aggiorna il modulo **Parapetti in acciaio**.
 
-- Scelta di Hk (1, 2, 3 kN/m o personalizzato), coefficienti parziali e materiale.
-- Montanti e mancorrente con sezioni indipendenti: scatolari quadrati/rettangolari con raggio esterno, HEA/HEB/HEM e proprietà personalizzate; scelta dell'asse di flessione.
-- Mancorrente attivabile, da 2 a 20 appoggi e campate anche diseguali. Calcolo della trave continua, inviluppo delle disposizioni di carico e reazioni sui singoli montanti.
-- Verifiche elastiche di flessione e taglio, con interazione cautelativa. Controllo dell'applicabilità locale e segnalazione della stabilità da completare per H/sezioni manuali senza ritegno dichiarato.
-- Verifica della deformazione in sommità facoltativa e **disattivata di default**; limite impostabile dal progettista.
-- **Relazione Word unica per parapetto e mancorrente attivo**, sul template TA v-20261112 fornito: frontespizio, sommario Word aggiornabile, stili, intestazione e piè di pagina, schemi e sezioni, formule native modificabili, dati e risultati. I controlli disattivati non producono esiti.
-- Salvataggio/apertura del progetto JSON e invalidazione dei risultati dopo la modifica dei dati.
+- Carico Hk rappresentato come carico lineare distribuito, con frecce uniformi e vista in pianta che chiarisce la direzione orizzontale.
+- Anteprima del montante più sollecitato: posizione evidenziata, altezza, forza in sommità in kN e diagramma del momento in kNm, anche nella relazione.
+- Risultati con altezza di ciascun montante e forza in testa caratteristica Fk e di progetto FEd, anche nella relazione.
+- Calcolo in tempo reale dopo ogni modifica; risultati e stampa vengono disabilitati durante l'inserimento di dati non validi.
+- Aggiunta la sezione **piatto rettangolare pieno**. Valori iniziali: montante **40×40×4** e mancorrente **piatto 40×10 in piano**, con sezione e asse di flessione modificabili.
+- **Progetta profilo** per entrambi i componenti: fino a sei alternative verificate, ordinate per massa, ricerca in tutte le famiglie o nella sola famiglia scelta e applicazione esplicita della riga selezionata. Se la ricerca trova meno di tre alternative, lo dichiara senza mostrare profili non verificati.
+- Raggio degli scatolari automatico secondo EN 10219-2:2019 A.3, senza campo modificabile. Anche i vecchi progetti vengono ricalcolati col raggio nominale.
+- Quando la verifica della deformazione è disattivata, la relazione non la cita e non ne mostra formule, righe o risultati.
 
-Il modello assume appoggi ideali indeformabili del mancorrente, senza accoppiamento deformativo con i montanti. Gli esiti riguardano le verifiche di sezione elencate; ancoraggi, piastre, saldature, tamponamenti e torsione richiedono verifiche separate. Le sezioni automatiche di classe 4 richiedono proprietà efficaci in modalità manuale.
+Restano la relazione Word unica sul template TA, le formule native modificabili, la scelta degli appoggi e delle campate e il salvataggio JSON.
 
-Verifiche: casi analitici, equilibrio, continuità, confronto degli inviluppi con enumerazione delle disposizioni su campate diseguali, JSON, collaudo WPF e formule OMML. Le relazioni di prova sono state rese e controllate visivamente.
+Le proposte verificano il componente selezionato entro le ipotesi del modulo, non il parapetto completo. Per H, proprietà manuali e piatti sull'asse forte occorre dichiarare un ritegno efficace; ancoraggi, connessioni e stabilità globale restano verifiche separate. Le dimensioni iniziali non implicano un esito favorevole; la disponibilità commerciale delle alternative nominali va riscontrata.
 
-Il setup e il pacchetto di aggiornamento mantengono il motore documentale privato introdotto nella versione precedente.
+Validazione: proprietà dei piatti e raggi automatici, alternative ricontrollate dopo l'applicazione con e senza deformazione, calcolo in tempo reale, invalidazione delle proposte, disegni del carico e del montante critico, assenza completa della verifica disattivata nel DOCX e controlli del template.

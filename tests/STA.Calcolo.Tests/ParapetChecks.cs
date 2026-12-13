@@ -55,7 +55,7 @@ internal static class ParapetChecks
             for(int i=0;i<=spans;i++){Near(env.ReactionsMax[i],maxR[i]);Near(env.ReactionsMin[i],minR[i]);}
         }
         // Area dello scatolare raccordato confrontata con sottrazione geometrica indipendente.
-        var props=r.PostSection;Near(props.Area,80*80-72*72-(4-Math.PI)*(8*8-4*4));Near(props.Iy,props.Iz);
+        var props=r.PostSection;Near(props.Area,40*40-32*32-(4-Math.PI)*(8*8-4*4));Near(props.Iy,props.Iz);
         var rhs=ParapetSections.Calculate(new(){Family="RHS",H=100,B=50,T=4,Radius=8},275);
         var rotated=ParapetSections.Calculate(new(){Family="RHS",H=100,B=50,T=4,Radius=8,Axis="z"},275);
         Check(rhs.I>rotated.I,"rotazione asse");
@@ -69,7 +69,34 @@ internal static class ParapetChecks
         Reject(()=>ParapetCalculator.Calculate(p with{Height=double.NaN}));
         Reject(()=>ParapetCalculator.Calculate(p with{Spans=[1,0]}));
         Reject(()=>ParapetCalculator.Calculate(p with{CheckTopDeflection=true,DeflectionLimit=0}));
-        Reject(()=>ParapetSections.Calculate(new(){Radius=0},275));
+        Near(ParapetSections.Calculate(new(){Radius=0},275).Iy,props.Iy);
+        Near(ParapetSections.CornerRadius(6),12);Near(ParapetSections.CornerRadius(8),20);Near(ParapetSections.CornerRadius(12),36);
+        var flat=ParapetSections.Calculate(p.Handrail,275);
+        Near(flat.Area,400);Near(flat.Iy,40*Math.Pow(10,3)/12);Near(flat.Iz,10*Math.Pow(40,3)/12);
+        Near(flat.Wz,10*40*40/6d);Near(flat.Av,400*2/3d);
+        Check(!flat.StabilityValid,"piatto forte senza ritegno");
+        Check(ParapetSections.Calculate(p.Handrail with{Axis="y"},275).StabilityValid,"piatto asse debole");
+        Check(ParapetSections.Calculate(p.Handrail with{LaterallyRestrained=true},275).StabilityValid,"piatto con ritegno");
+        foreach(var member in new[]{ParapetMember.Post,ParapetMember.Handrail})foreach(bool sle in new[]{true,false})
+        {
+            var designProject=p with{CheckTopDeflection=sle};
+            var candidates=ParapetDesigner.Find(designProject,member);
+            Check(candidates.Length>=3,"meno di tre alternative per il caso di prova");
+            Check(candidates.Select(c=>c.Name).Distinct().Count()==candidates.Length,"alternative duplicate");
+            Check(candidates.Select(c=>c.Mass).SequenceEqual(candidates.Select(c=>c.Mass).Order()),"ordinamento per massa");
+            foreach(var candidate in candidates)
+            {
+                var applied=member==ParapetMember.Post?designProject with{Post=candidate.Section}:designProject with{Handrail=candidate.Section};
+                var actual=ParapetCalculator.Calculate(applied);
+                var checks=member==ParapetMember.Post?actual.Posts:[actual.Handrail!];
+                Check(checks.All(c=>c.Passed),"proposta non verificata dopo l'applicazione");
+                for(int i=0;i<checks.Length;i++) {Near(checks[i].BendingRatio,candidate.Checks[i].BendingRatio);Near(checks[i].Deflection??0,candidate.Checks[i].Deflection??0);}
+            }
+        }
+        var flatDesign=ParapetDesigner.Find(p with{Handrail=p.Handrail with{LaterallyRestrained=true}},ParapetMember.Handrail,true);
+        Check(flatDesign.Length>=3&&flatDesign.All(c=>c.Section.Family=="FLAT"&&c.Checks.All(v=>v.Passed)),"progetto piatti");
+        Check(ParapetDesigner.Find(p,ParapetMember.Handrail,true).Length==0,"piatti forti proposti senza ritegno");
+        Check(ParapetDesigner.Find(p with{Height=20,Hk=1000,CheckTopDeflection=true,DeflectionLimit=.001},ParapetMember.Post).Length==0,"nessuna alternativa fittizia");
         Reject(()=>ParapetFiles.Read(ParapetFiles.Write(p).Replace("\"Version\": 1","\"Version\": 99")));
         var restored=ParapetFiles.Read(ParapetFiles.Write(p with{Spans=[.9,1.3,1.1],CheckTopDeflection=true}));
         Check(restored.Spans.SequenceEqual(new[]{.9,1.3,1.1})&&restored.CheckTopDeflection,"round trip");

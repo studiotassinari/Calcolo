@@ -5,7 +5,7 @@ using STA.Calcolo.Desktop.Services;
 using STA.Parapetti.Core;
 namespace STA.Calcolo.Desktop.ViewModels;
 
-/// <summary>Modulo parapetti MVVM: risultati invalidati alla modifica, salvataggio dei dati e relazione unica dei componenti attivi.</summary>
+/// <summary>Modulo parapetti MVVM: ricalcolo immediato alla modifica, salvataggio dei dati e relazione unica dei componenti attivi.</summary>
 public sealed class ParapetViewModel : ObservableObject
 {
     public const string ModuleId="parapetti";
@@ -21,7 +21,7 @@ public sealed class ParapetViewModel : ObservableObject
         Height=new("Altezza parapetto h [m]","1,10",Invalidate); Spacing=new("Interasse tributario i [m]","1,20",Invalidate);
         Hk=new("Hk caratteristico [kN/m]","3",Invalidate); GammaQ=new("Coefficiente γQ","1,50",Invalidate); GammaM=new("Coefficiente γM0","1,05",Invalidate);
         Fy=new("fy effettivo [MPa]","275",Invalidate); E=new("Modulo E [MPa]","210000",Invalidate); Limit=new("Limite δ sommità [mm]","10",Invalidate);
-        Post=new(Invalidate); Handrail=new(Invalidate);
+        Post=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Post,same)); Handrail=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Handrail,same));
         OpenCommand=new(()=>Run(Open)); SaveCommand=new(()=>Run(Save)); CalculateCommand=new(()=>Run(Calculate));
         WordCommand=new(()=>Run(Word),()=>Result is not null);
         Load(new());
@@ -45,14 +45,17 @@ public sealed class ParapetViewModel : ObservableObject
     public string Status {get=>status;private set=>Set(ref status,value);}
     public ParapetResult? Result {get=>result;private set {Set(ref result,value);Changed(nameof(Rows));Changed(nameof(Notes));Changed(nameof(Outcome));WordCommand?.Refresh();}}
     public string Notes=>Result is null?"":string.Join(Environment.NewLine,Result.Notes);
-    public string Outcome=>Result is null?"Calcolo da eseguire":Result.Passed?"Verifiche elencate soddisfatte":"Verifiche non soddisfatte o da completare";
-    public IReadOnlyList<ParapetResultRow> Rows=>Result is null?[]:Result.Posts.Concat(Result.Handrail is null?[]:[Result.Handrail]).Select(r=>new ParapetResultRow(r)).ToArray();
+    public string Outcome=>Result is null?"Completare i dati di calcolo":Result.Passed?"Verifiche elencate soddisfatte":"Verifiche non soddisfatte o da completare";
+    public IReadOnlyList<ParapetResultRow> Rows=>Result is null||calculated is null?[]:
+        Result.Posts.Select(r=>new ParapetResultRow(r,calculated.Height,calculated.GammaQ,true))
+        .Concat(Result.Handrail is null?[]:[new ParapetResultRow(Result.Handrail,calculated.Height,calculated.GammaQ,false)]).ToArray();
     public ParapetProject? Preview {get {try{return Build();}catch(ArgumentException){return null;}}}
     private void Invalidate()
     {
         if(loading)return;
         loadPreset=new[]{"1","2","3"}.Contains(Hk.Text)?Hk.Text:"Personalizzato";Changed(nameof(LoadPreset));
-        Result=null;calculated=null;Status="Dati modificati: premere Calcola.";Changed(nameof(Preview));
+        Result=null;calculated=null;Post.ClearProposals();Handrail.ClearProposals();
+        Run(Calculate);Changed(nameof(Preview));
     }
     private void ResizeSpans()
     {
@@ -85,7 +88,7 @@ public sealed class ParapetViewModel : ObservableObject
             for(int i=0;i<p.Spans.Length;i++)Spans[i].Text=p.Spans[i].ToString("G12",CultureInfo.InvariantCulture);
             Post.Load(p.Post);Handrail.Load(p.Handrail);
         }finally{loading=false;}
-        Changed(nameof(Preview));Calculate();
+        Post.ClearProposals();Handrail.ClearProposals();Changed(nameof(Preview));Calculate();
     }
     private void Calculate(){var p=Build();var r=ParapetCalculator.Calculate(p);calculated=p;Result=r;Status=Outcome;}
     private void Save(){var json=ParapetFiles.Write(Build());var path=files.Save("Progetto parapetti|*.json","parapetto.json");if(path is null)return;files.Write(path,json);Status="Progetto salvato.";}
@@ -98,12 +101,15 @@ public sealed class ParapetViewModel : ObservableObject
     }
 }
 /// <summary>Righe leggibili, senza lasciare valori di deformazione quando la verifica è disattivata.</summary>
-public sealed class ParapetResultRow(MemberCheck r)
+public sealed class ParapetResultRow(MemberCheck r,double height,double gammaQ,bool post)
 {
     private static string N(double n)=>double.IsFinite(n)?n.ToString("0.###",CultureInfo.GetCultureInfo("it-IT")):"∞";
+    public string Height=>post?N(height):"—";
+    public string TopForceK=>post?N(r.VEd/gammaQ):"—";
+    public string TopForceEd=>post?N(r.VEd):"—";
     public string Member=>r.Name; public string V=>N(r.VEd);public string M=>N(r.MEd);public string VRd=>N(r.VRd);public string MRd=>N(r.MRd);
     public string EtaV=>N(r.ShearRatio);public string EtaM=>N(r.BendingRatio);
-    public string Delta=>r.Deflection is double d?N(d):"Non richiesta";
+    public string Delta=>r.Deflection is double d?N(d):"—";
     public string EtaDelta=>r.DeflectionRatio is double d?N(d):"—";
     public string Outcome=>!r.Applicable?"Da completare":r.Passed?"Soddisfatta":"Non soddisfatta";
 }

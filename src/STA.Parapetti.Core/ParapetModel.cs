@@ -24,7 +24,7 @@ public sealed record ParapetProject
     public bool CheckTopDeflection { get; init; }
     public double DeflectionLimit { get; init; } = 10;
     public SectionInput Post { get; init; } = new();
-    public SectionInput Handrail { get; init; } = new() { Family = "RHS", B = 40, H = 60, T = 3, Radius = 6 };
+    public SectionInput Handrail { get; init; } = new() { Family = "FLAT", B = 40, H = 10, T = 10, Radius = 0, Axis = "z" };
 }
 
 /// <summary>Sezione parametrica in mm oppure proprietà manuali in mm², mm³, mm⁴. Asse y: inerzia b·h³/12; asse z: h·b³/12.</summary>
@@ -32,8 +32,8 @@ public sealed record SectionInput
 {
     public string Family { get; init; } = "SHS";
     public string ProfileId { get; init; } = "HEA 100";
-    public double B { get; init; } = 80;
-    public double H { get; init; } = 80;
+    public double B { get; init; } = 40;
+    public double H { get; init; } = 40;
     public double T { get; init; } = 4;
     public double Radius { get; init; } = 8;
     public string Axis { get; init; } = "y";

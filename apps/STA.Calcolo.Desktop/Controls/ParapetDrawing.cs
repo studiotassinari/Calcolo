@@ -11,6 +11,8 @@ public sealed class ParapetDrawing : FrameworkElement
     public static readonly DependencyProperty ProjectProperty=DependencyProperty.Register(nameof(Project),typeof(ParapetProject),typeof(ParapetDrawing),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty ResultProperty=DependencyProperty.Register(nameof(Result),typeof(ParapetResult),typeof(ParapetDrawing),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty DiagramProperty=DependencyProperty.Register(nameof(Diagram),typeof(bool),typeof(ParapetDrawing),new FrameworkPropertyMetadata(false,FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty CriticalPostProperty=DependencyProperty.Register(nameof(CriticalPost),typeof(bool),typeof(ParapetDrawing),new FrameworkPropertyMetadata(false,FrameworkPropertyMetadataOptions.AffectsRender));
+    public bool CriticalPost {get=>(bool)GetValue(CriticalPostProperty);set=>SetValue(CriticalPostProperty,value);}
     public ParapetProject? Project {get=>(ParapetProject?)GetValue(ProjectProperty);set=>SetValue(ProjectProperty,value);}
     public ParapetResult? Result {get=>(ParapetResult?)GetValue(ResultProperty);set=>SetValue(ResultProperty,value);}
     public bool Diagram {get=>(bool)GetValue(DiagramProperty);set=>SetValue(DiagramProperty,value);}
@@ -19,10 +21,10 @@ public sealed class ParapetDrawing : FrameworkElement
         dc.Text(text,x,y,size,brush??Ink);
     internal static void Line(ParapetCanvas dc,double x1,double y1,double x2,double y2,Brush? brush=null,double thickness=1.5)=>
         dc.DrawLine(new Pen(brush??Ink,thickness),new Point(x1,y1),new Point(x2,y2));
-    internal static void Arrow(ParapetCanvas dc,double x,double y,double xx,double yy)
+    internal static void Arrow(ParapetCanvas dc,double x,double y,double xx,double yy,Brush? color=null)
     {
-        Line(dc,x,y,xx,yy,Teal,2);double a=Math.Atan2(yy-y,xx-x);
-        Line(dc,xx,yy,xx-7*Math.Cos(a-.45),yy-7*Math.Sin(a-.45),Teal,2);Line(dc,xx,yy,xx-7*Math.Cos(a+.45),yy-7*Math.Sin(a+.45),Teal,2);
+        color??=Teal;Line(dc,x,y,xx,yy,color,2);double a=Math.Atan2(yy-y,xx-x);
+        Line(dc,xx,yy,xx-7*Math.Cos(a-.45),yy-7*Math.Sin(a-.45),color,2);Line(dc,xx,yy,xx-7*Math.Cos(a+.45),yy-7*Math.Sin(a+.45),color,2);
     }
     protected override void OnRender(DrawingContext dc) { base.OnRender(dc);Draw(new WpfParapetCanvas(dc),RenderSize); }
     /// <summary>Disegno immediato condiviso con la stampa: non dipende dal ciclo di layout di una finestra.</summary>
@@ -30,46 +32,74 @@ public sealed class ParapetDrawing : FrameworkElement
     {
         dc.DrawRectangle(Brushes.White,null,new Rect(size));
         var p=Project;if(p is null||size.Width<100||size.Height<100)return;
+        if(CriticalPost){DrawCriticalPost(dc,p,size);return;}
         if(Diagram){DrawDiagram(dc,p,size);return;}
-        double width=size.Width, y=85, bottom=size.Height-45, left=85, right=width-45;
-        Text(dc,$"Spinta al bordo superiore: Hk = {p.Hk:0.###} kN/m",14,10,15,Teal);
+        double width=size.Width,y=160,bottom=size.Height-40,left=85,right=width-35;
+        Text(dc,$"Carico lineare distribuito Hk = {p.Hk:0.###} kN/m",12,8,14,Teal);
+        Text(dc,"Vista in pianta: spinta orizzontale normale al parapetto",12,30,10);
+        var orange=new SolidColorBrush(Color.FromRgb(218,128,24));
+        // Pettine di frecce uniforme e linea superiore: il carico agisce lungo l'intero bordo, non in punti isolati.
+        double loadTop=53,loadBottom=88;Line(dc,left,loadTop,right,loadTop,orange,2);
+        int arrows=Math.Max(8,(int)((right-left)/22));
+        for(int i=0;i<=arrows;i++){double x=left+(right-left)*i/arrows;Arrow(dc,x,loadTop,x,loadBottom,orange);}
+        Line(dc,left,loadBottom+4,right,loadBottom+4,Ink,4);
+        Text(dc,p.HandrailEnabled?$"Prospetto: {p.Spans.Length+1} appoggi, {p.Spans.Length} campate":"Prospetto: montante e fascia tributaria",12,119,12);
         if(!p.HandrailEnabled)
         {
-            double x=width/2;Line(dc,x,y,x,bottom,Ink,6);Arrow(dc,x-65,y,x,y);
-            Text(dc,$"i = {p.Spacing:0.###} m",x+20,y+20);Base(dc,x,bottom);
-            Text(dc,$"h = {p.Height:0.###} m",x-105,(y+bottom)/2);
-            Text(dc,"Montante a mensola; Fk = Hk · i",15,size.Height-25);return;
+            double x=(left+right)/2;Line(dc,x,y,x,bottom,Teal,5);Base(dc,x,bottom);
+            Text(dc,$"i = {p.Spacing:0.###} m",x+15,y+20,11);
+            Text(dc,$"h = {p.Height:0.###} m",5,(y+bottom)/2,11);
+            Text(dc,"Fk = Hk · i",x+15,y+45,11);return;
         }
         double total=p.Spans.Sum();if(total<=0||p.Spans.Any(v=>v<=0))return;
-        Text(dc,$"Mancorrente: {p.Spans.Length+1} appoggi, {p.Spans.Length} campate",14,32,12);
-        Line(dc,left,y,right,y,Ink,5);double sum=0;
+        int critical=Result is null?-1:Array.IndexOf(Result.Posts,Result.Posts.MaxBy(c=>c.MEd)!);
+        Line(dc,left,y,right,y,Ink,4);double sum=0;
         for(int i=0;i<=p.Spans.Length;i++)
         {
-            double x=left+(right-left)*sum/total;Line(dc,x,y,x,bottom,Ink,4);Base(dc,x,bottom);
-            Text(dc,$"A{i+1}",x-8,bottom+12,11);
+            double x=left+(right-left)*sum/total;var color=i==critical?Teal:Ink;
+            Line(dc,x,y,x,bottom,color,i==critical?6:3);Base(dc,x,bottom);
+            Text(dc,$"A{i+1}",x-8,bottom+12,10,color);
+            Line(dc,x,loadBottom+7,x,loadBottom+15,Ink,2);
             if(i<p.Spans.Length)
             {
-                double next=x+(right-left)*p.Spans[i]/total;Arrow(dc,(x+next)/2-18,y-25,(x+next)/2,y-2);
-                if(p.Spans.Length<=8)Text(dc,$"L{i+1}={p.Spans[i]:0.##} m",(x+next)/2-26,y+20,11);
+                double next=x+(right-left)*p.Spans[i]/total;
+                if(p.Spans.Length<=6)Text(dc,$"L{i+1}={p.Spans[i]:0.##} m",(x+next)/2-24,y+18,10);
                 sum+=p.Spans[i];
             }
         }
-        Line(dc,left-30,y,left-30,bottom);Line(dc,left-36,y,left-24,y);Line(dc,left-36,bottom,left-24,bottom);
-        Text(dc,$"h={p.Height:0.##} m",5,(y+bottom)/2,11);
+        Line(dc,left-22,y,left-22,bottom);Line(dc,left-27,y,left-17,y);Line(dc,left-27,bottom,left-17,bottom);
+        Text(dc,$"h={p.Height:0.##} m",5,(y+bottom)/2,10);
+    }
+
+    /// <summary>Mensola critica: il carico puntuale è la reazione inviluppata del mancorrente, in kN, non Hk in kN/m.</summary>
+    private void DrawCriticalPost(ParapetCanvas dc,ParapetProject p,Size size)
+    {
+        if(Result is null){Text(dc,"Completare i dati per vedere il montante critico.",12,20,11);return;}
+        var post=Result.Posts.MaxBy(c=>c.MEd)!;int index=Array.IndexOf(Result.Posts,post)+1;
+        Text(dc,$"Montante più sollecitato · A{index}",12,8,14,Teal);
+        Text(dc,$"Fk = {post.VEd/p.GammaQ:0.###} kN   |   FEd = {post.VEd:0.###} kN",12,33,12);
+        double w=size.Width,top=95,bottom=size.Height-65,x=Math.Max(85,w*.24),axis=w*.62,end=w-22;
+        Line(dc,x,top,x,bottom,Ink,8);Base(dc,x,bottom);Arrow(dc,x+5,top,x+60,top);
+        Text(dc,$"FEd={post.VEd:0.###} kN",x+8,top-20,10,Teal);
+        Line(dc,x-30,top,x-30,bottom);Line(dc,x-35,top,x-25,top);Line(dc,x-35,bottom,x-25,bottom);
+        Text(dc,$"h={p.Height:0.##} m",8,(top+bottom)/2,11);
+        Text(dc,"M [kNm]",axis-7,65,12);Text(dc,"0",axis-5,top-18,11);
+        // Il momento della mensola è lineare: nullo in testa e massimo all'incastro.
+        Line(dc,axis,top,axis,bottom);Line(dc,axis,top,end,bottom,Teal,2);Line(dc,axis,bottom,end,bottom,Teal,2);
+        for(int i=1;i<=9;i++){double ratio=i/10d;Line(dc,axis,top+(bottom-top)*ratio,axis+(end-axis)*ratio,top+(bottom-top)*ratio,new SolidColorBrush(Color.FromRgb(169,203,207)),1);}
+        Text(dc,$"{post.MEd:0.###}",axis,bottom+10,13,Teal);
+        Text(dc,$"MEd,max = {post.MEd:0.###} kNm",12,size.Height-24,12);
     }
     private static void Base(ParapetCanvas dc,double x,double y)
     {Line(dc,x-13,y,x+13,y,Ink,2);for(int i=-12;i<=12;i+=6)Line(dc,x+i,y,x+i-5,y+7);}
     private void DrawDiagram(ParapetCanvas dc,ParapetProject p,Size size)
     {
-        if(Result is null){Text(dc,"Eseguire il calcolo per visualizzare i diagrammi.",15,20);return;}
-        double w=size.Width,h=size.Height;var post=Result.Posts.MaxBy(r=>r.MEd)!;
-        Text(dc,"Montante più sollecitato",12,8,14);double x=60,top=55,bot=h-45;
-        Line(dc,x,top,x,bot,Ink,4);Base(dc,x,bot);Arrow(dc,x-35,top,x,top);
-        Line(dc,x+30,top,x+30,bot);Line(dc,x+30,top,x+120,bot,Teal,2);Line(dc,x+30,bot,x+120,bot,Teal,2);
-        Text(dc,$"MEd = {post.MEd:0.###} kNm",12,h-30,12);
+        if(Result is null){Text(dc,"Completare i dati per visualizzare i diagrammi.",15,20);return;}
+        double w=size.Width,h=size.Height;
+        DrawCriticalPost(dc,p,new Size(Result.Beam is null?w:Math.Max(350,w*.46),h));
         if(Result.Beam is not { } b)return;
-        double start=Math.Max(230,w*.34),end=w-30,total=p.Spans.Sum()*1000,axis=(h+25)/2,scale=(h-125)/2/(Math.Max(b.Uniform.Spans.Max(s=>Math.Max(Math.Abs(s.M0),Math.Abs(s.Moment(s.Length)))),b.MaxMoment)*p.GammaQ+1);
-        Text(dc,"Mancorrente: momento, tutte le campate caricate",start,8,12);Line(dc,start,axis,end,axis);
+        double start=Math.Max(390,w*.52),end=w-30,total=p.Spans.Sum()*1000,axis=(h+25)/2,scale=(h-125)/2/(Math.Max(b.Uniform.Spans.Max(s=>Math.Max(Math.Abs(s.M0),Math.Abs(s.Moment(s.Length)))),b.MaxMoment)*p.GammaQ+1);
+        Text(dc,"Mancorrente: momento con tutte le campate caricate",start,8,11);Line(dc,start,axis,end,axis);
         double offset=0;
         foreach(var s in b.Uniform.Spans)
         {
@@ -110,9 +140,11 @@ public sealed class ParapetSectionDrawing : FrameworkElement
             dc.DrawRectangle(fill,pen,new Rect(x,y,ww,tf*scale));dc.DrawRectangle(fill,pen,new Rect(x,y+hh-tf*scale,ww,tf*scale));
             dc.DrawRectangle(fill,pen,new Rect(cx-t*scale/2,y+tf*scale,t*scale,Math.Max(0,hh-2*tf*scale)));
         }
+        else if(s.Family=="FLAT")dc.DrawRectangle(fill,pen,new Rect(x,y,ww,hh));
         else
         {
-            double r=Math.Clamp(s.Radius*scale,0,Math.Min(ww,hh)/2);
+            double nominalRadius=s.Family is "SHS" or "RHS"?ParapetSections.CornerRadius(s.T):0;
+            double r=Math.Clamp(nominalRadius*scale,0,Math.Min(ww,hh)/2);
             dc.DrawRoundedRectangle(fill,pen,new Rect(x,y,ww,hh),r,r);
             if(s.Family!="CUSTOM"&&ww>2*t*scale&&hh>2*t*scale)
                 dc.DrawRoundedRectangle(Brushes.White,pen,new Rect(x+t*scale,y+t*scale,ww-2*t*scale,hh-2*t*scale),Math.Max(0,r-t*scale),Math.Max(0,r-t*scale));

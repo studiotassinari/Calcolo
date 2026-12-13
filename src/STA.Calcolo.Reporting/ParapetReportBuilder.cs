@@ -19,11 +19,12 @@ public static class ParapetReportBuilder
             ["Altezza del parapetto h [m]",N(p.Height)],["Spinta caratteristica Hk [kN/m]",N(p.Hk)],
             ["Coefficiente parziale γQ",N(p.GammaQ)],["Coefficiente parziale γM0",N(p.GammaM)],
             ["Snervamento effettivo fy [MPa]",N(p.Fy)],["Modulo elastico E [MPa]",N(p.E)],
-            ["Mancorrente",p.HandrailEnabled?"Attivo":"Disattivato"],["Deformazione in sommità",p.CheckTopDeflection?"Attiva":"Non richiesta"]
+            ["Mancorrente",p.HandrailEnabled?"Attivo":"Disattivato"],
+            ..(p.CheckTopDeflection?new string[][]{["Deformazione in sommità","Attiva"]}:[])
         ],[2,1]));
         b.Add(new ChapterParagraph("Riferimenti: D.M. 17 gennaio 2018, NTC 2018, §3.1.4.3 e Tab. 3.1.II per la spinta orizzontale; §4.2.3 e §4.2.4.1.2 per le verifiche di resistenza. Il valore Hk deve essere scelto in funzione della destinazione d'uso. Non è automaticamente imposto pari a 3 kN/m."));
         b.Add(new ChapterFormula(@"H_{d} = γ_{Q} H_{k}",$"Hd = {N(p.GammaQ)} × {N(p.Hk)} = {N(p.GammaQ*p.Hk)} kN/m."));
-        b.Add(new ChapterFigure(scheme,"Schema del parapetto e punto di applicazione della spinta."));
+        b.Add(new ChapterFigure(scheme,"Carico lineare distribuito Hk lungo il bordo superiore; direzione orizzontale normale al parapetto."));
         foreach(string note in r.Notes)b.Add(new ChapterParagraph(note));
         if(p.HandrailEnabled)
         {
@@ -60,10 +61,11 @@ public static class ParapetReportBuilder
         }
         b.Add(new ChapterFigure(diagram,"Momento del montante più sollecitato e, se attivo, diagramma del mancorrente nel caso uniforme. I valori tabellati sono quelli di inviluppo."));
         b.Add(new ChapterHeading(2,"Risultati dei montanti"));
+        b.Add(new ChapterTable("Altezza e forza in testa ai montanti",["Montante","h [m]","Fk testa [kN]","FEd testa [kN]"],
+            r.Posts.Select(c=>new[]{c.Name,N(p.Height),N(c.VEd/p.GammaQ),N(c.VEd)}).ToArray(),[1.4,1,1,1]));
         Results(r.Posts);
         if(p.CheckTopDeflection)b.Add(new ChapterTable("Deformazione della sommità sotto Hk",["Montante","δ [mm]","δlim [mm]","Utilizzo"],
             r.Posts.Select(c=>new[]{c.Name,N(c.Deflection!.Value),N(p.DeflectionLimit),N(c.DeflectionRatio!.Value)}).ToArray(),[1.4,1,1,1]));
-        else b.Add(new ChapterParagraph("Verifica della deformazione in sommità non richiesta: nessun esito di deformabilità è espresso."));
         if(r.Handrail is not null)
         {
             b.Add(new ChapterHeading(2,"Risultati del mancorrente"));
@@ -79,7 +81,7 @@ public static class ParapetReportBuilder
             b.Add(new ChapterTable("Proprietà della sezione",["A [cm²]","Iy [cm⁴]","Iz [cm⁴]","Wel,y [cm³]","Wel,z [cm³]","Av [cm²]"],
                 [new[]{N(s.Area/100),N(s.Iy/10000),N(s.Iz/10000),N(s.Wy/1000),N(s.Wz/1000),N(s.Av/100)}],null,0));
             b.Add(new ChapterParagraph(s.Note));
-            b.Add(new ChapterParagraph("Applicabilità locale: "+(s.LocalValid?"ammessa.":"classe 4, proprietà efficaci mancanti.")+
+            b.Add(new ChapterParagraph("Applicabilità locale: "+(s.LocalValid?"ammessa.":"fuori dai limiti geometrici locali.")+
                 " Stabilità fuori piano: "+(s.StabilityValid?"ipotesi del modello da riscontrare; nessuna verifica globale eseguita.":"da completare; ritegno efficace non dichiarato.")));
         }
         void Results(MemberCheck[] rows)
