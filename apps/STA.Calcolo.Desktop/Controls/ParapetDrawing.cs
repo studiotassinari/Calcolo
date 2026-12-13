@@ -34,7 +34,7 @@ public sealed class ParapetDrawing : FrameworkElement
         var p=Project;if(p is null||size.Width<100||size.Height<100)return;
         if(CriticalPost){DrawCriticalPost(dc,p,size);return;}
         if(Diagram){DrawDiagram(dc,p,size);return;}
-        double width=size.Width,y=160,bottom=size.Height-40,left=85,right=width-35;
+        double width=size.Width,y=160,bottom=size.Height-(p.HandrailEnabled?112:40),left=85,right=width-35;
         Text(dc,$"Carico lineare distribuito Hk = {p.Hk:0.###} kN/m",12,8,14,Teal);
         Text(dc,"Vista in pianta: spinta orizzontale normale al parapetto",12,30,10);
         var orange=new SolidColorBrush(Color.FromRgb(218,128,24));
@@ -51,13 +51,16 @@ public sealed class ParapetDrawing : FrameworkElement
             Text(dc,$"h = {p.Height:0.###} m",5,(y+bottom)/2,11);
             Text(dc,"Fk = Hk · i",x+15,y+45,11);return;
         }
-        double total=p.Spans.Sum();if(total<=0||p.Spans.Any(v=>v<=0))return;
+        double total=ParapetDimensions.SpanSum(p);if(total<=0||p.Spans.Any(v=>v<=0))return;
         int critical=Result is null?-1:Array.IndexOf(Result.Posts,Result.Posts.MaxBy(c=>c.MEd)!);
+        // Le luci sono fra assi; la larghezza b dei montanti determina gli estremi esterni.
+        double? postWidth=ParapetDimensions.PostWidth(p.Post);
+        double postPixels=postWidth is double b?(right-left)*b/1000/total:3;
         Line(dc,left,y,right,y,Ink,4);double sum=0;
         for(int i=0;i<=p.Spans.Length;i++)
         {
             double x=left+(right-left)*sum/total;var color=i==critical?Teal:Ink;
-            Line(dc,x,y,x,bottom,color,i==critical?6:3);Base(dc,x,bottom);
+            Line(dc,x,y,x,bottom,color,Math.Max(3,postPixels));Base(dc,x,bottom);
             Text(dc,$"A{i+1}",x-8,bottom+12,10,color);
             Line(dc,x,loadBottom+7,x,loadBottom+15,Ink,2);
             if(i<p.Spans.Length)
@@ -69,6 +72,23 @@ public sealed class ParapetDrawing : FrameworkElement
         }
         Line(dc,left-22,y,left-22,bottom);Line(dc,left-27,y,left-17,y);Line(dc,left-27,bottom,left-17,bottom);
         Text(dc,$"h={p.Height:0.##} m",5,(y+bottom)/2,10);
+        var culture=CultureInfo.GetCultureInfo("it-IT");
+        Dimension(dc,left,right,bottom+45,$"Somma luci = {total.ToString("0.000",culture)} m",bottom+28);
+        if(ParapetDimensions.OverallLength(p) is double overall)
+        {
+            double half=postPixels/2;
+            Dimension(dc,left-half,right+half,bottom+81,$"Ingombro totale = {overall.ToString("0.000",culture)} m",bottom+68);
+            Text(dc,$"{(postWidth!.Value/2).ToString("0.##",culture)} mm + {total.ToString("0.000",culture)} m + {(postWidth.Value/2).ToString("0.##",culture)} mm",(left+right)/2-80,bottom+95,10);
+        }
+        else Text(dc,"Ingombro totale: larghezza del montante da definire",left,bottom+72,11);
+    }
+    /// <summary>Quota orizzontale fra i punti indicati; il testo rimane centrato e le tacche indicano gli estremi.</summary>
+    private static void Dimension(ParapetCanvas dc,double left,double right,double y,string label,double extensionTop)
+    {
+        Line(dc,left,extensionTop,left,y+5);Line(dc,right,extensionTop,right,y+5);Line(dc,left,y,right,y);
+        foreach(double x in new[]{left,right})Line(dc,x-4,y+4,x+4,y-4);
+        // Stima conservativa dell'ingombro per le etichette tecniche in Arial 11.
+        Text(dc,label,(left+right)/2-label.Length*2.7,y-17,11);
     }
 
     /// <summary>Mensola critica: il carico puntuale è la reazione inviluppata del mancorrente, in kN, non Hk in kN/m.</summary>
@@ -78,15 +98,23 @@ public sealed class ParapetDrawing : FrameworkElement
         var post=Result.Posts.MaxBy(c=>c.MEd)!;int index=Array.IndexOf(Result.Posts,post)+1;
         Text(dc,$"Montante più sollecitato · A{index}",12,8,14,Teal);
         Text(dc,$"Fk = {post.VEd/p.GammaQ:0.###} kN   |   FEd = {post.VEd:0.###} kN",12,33,12);
-        double w=size.Width,top=95,bottom=size.Height-65,x=Math.Max(85,w*.24),axis=w*.62,end=w-22;
+        double w=size.Width,top=95,bottom=size.Height-65,x=Math.Max(85,w*.24),axis=w*.62;
+        // Un'unica scala include domanda e resistenza: MRd non viene mai collocato fuori dal riquadro.
+        double scale=(w-22-axis)/Math.Max(Math.Max(post.MEd,post.MRd),1e-9);
+        double end=axis+post.MEd*scale,capacity=axis+post.MRd*scale;
+        var yellow=new SolidColorBrush(Color.FromRgb(230,189,0));
         Line(dc,x,top,x,bottom,Ink,8);Base(dc,x,bottom);Arrow(dc,x+5,top,x+60,top);
         Text(dc,$"FEd={post.VEd:0.###} kN",x+8,top-20,10,Teal);
         Line(dc,x-30,top,x-30,bottom);Line(dc,x-35,top,x-25,top);Line(dc,x-35,bottom,x-25,bottom);
         Text(dc,$"h={p.Height:0.##} m",8,(top+bottom)/2,11);
-        Text(dc,"M [kNm]",axis-7,65,12);Text(dc,"0",axis-5,top-18,11);
+        Text(dc,"M [kNm]",axis-7,top-18,12);Text(dc,"0",axis-12,top,11);
+        Line(dc,w-184,63,w-175,63,yellow,3);
+        dc.BoldText($"MRd = {post.MRd:0.###} kNm",w-170,55,12,Ink);
         // Il momento della mensola è lineare: nullo in testa e massimo all'incastro.
         Line(dc,axis,top,axis,bottom);Line(dc,axis,top,end,bottom,Teal,2);Line(dc,axis,bottom,end,bottom,Teal,2);
         for(int i=1;i<=9;i++){double ratio=i/10d;Line(dc,axis,top+(bottom-top)*ratio,axis+(end-axis)*ratio,top+(bottom-top)*ratio,new SolidColorBrush(Color.FromRgb(169,203,207)),1);}
+        // La verticale gialla rappresenta il momento resistente della sezione, in kNm.
+        Line(dc,capacity,top-5,capacity,bottom+12,yellow,3);
         Text(dc,$"{post.MEd:0.###}",axis,bottom+10,13,Teal);
         Text(dc,$"MEd,max = {post.MEd:0.###} kNm",12,size.Height-24,12);
     }

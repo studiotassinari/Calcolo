@@ -31,11 +31,11 @@ internal static class Program
     {
         if (args is ["--document-engine", var input, var output]) return DocumentConverterIntegration.RunAsync(input, output).GetAwaiter().GetResult();
         // Il collaudo mirato crea soltanto la finestra del nuovo modulo, fuori dallo schermo.
-        if (args is ["--parapetti"])
+        if (args is ["--parapetti"] or ["--parapetti-preview"])
         {
             var testApp = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             testApp.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/STA.Calcolo.Desktop;component/Themes/Tassinari.xaml", UriKind.Relative) });
-            ParapetSmoke.Run(Render); testApp.Shutdown(); return 0;
+            if(args[0]=="--parapetti-preview")ParapetPreview.Run();else ParapetSmoke.Run(Render); testApp.Shutdown(); return 0;
         }
         CheckSaveDirectories();
         // Nome visibile del programma: collegamenti delle vecchie installazioni e descrizione dell'eseguibile.

@@ -22,6 +22,25 @@
  </StackPanel>
  <CheckBox IsChecked="{Binding Restrained}" Visibility="{Binding NeedsRestraint,Converter={StaticResource Visible}}" Margin="0,8">
  <TextBlock Text="Ritegno efficace contro l'instabilità flesso-torsionale" TextWrapping="Wrap"/></CheckBox>
+ <Border x:Name="VerificationPanel" BorderBrush="#CFDDE2" BorderThickness="1" CornerRadius="3" Margin="0,14,0,0"><StackPanel>
+ <Border Background="#192845" Padding="10,7"><TextBlock Text="Verifiche della sezione" Foreground="White" FontWeight="SemiBold"/></Border>
+ <Grid Background="#E4ECF0" Margin="0" Height="30"><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+ <TextBlock Text="Verifica" Margin="8,0" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11"/>
+ <TextBlock Grid.Column="1" Text="Domanda" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11"/>
+ <TextBlock Grid.Column="2" Text="Capacità" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11"/>
+ <TextBlock Grid.Column="3" Text="C.S." VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11"/></Grid>
+ <ItemsControl ItemsSource="{Binding Checks}"><ItemsControl.ItemTemplate><DataTemplate>
+ <Grid Height="37" ToolTip="{Binding Note}"><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+ <TextBlock Text="{Binding Label}" Margin="8,0" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap"/>
+ <TextBlock Grid.Column="1" Text="{Binding Demand}" VerticalAlignment="Center" FontSize="11"/>
+ <TextBlock Grid.Column="2" Text="{Binding Capacity}" VerticalAlignment="Center" FontSize="11"/>
+ <!-- Il solo C.S. è colorato: il verde richiede anche le condizioni di applicabilità. -->
+ <Border Grid.Column="3" Background="{Binding SafetyBackground}" CornerRadius="3" Margin="0,5,8,5">
+ <TextBlock Text="{Binding Safety}" Foreground="{Binding SafetyForeground}" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold" FontSize="12"/></Border>
+ <Border Grid.ColumnSpan="4" BorderBrush="#DFE8EA" BorderThickness="0,0,0,1" VerticalAlignment="Bottom"/>
+ </Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+ <TextBlock Text="C.S. ≥ 1 · Verde: verificata · Rosso: non verificata o da completare" TextWrapping="Wrap" FontSize="10" Foreground="#526778" Margin="8,7"/>
+ </StackPanel></Border>
  </StackPanel>
  <StackPanel Grid.Column="1" Margin="14,0,0,0">
  <ui:ParapetSectionDrawing Section="{Binding Preview}" Height="260"/>

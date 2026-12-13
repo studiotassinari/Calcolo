@@ -15,6 +15,9 @@ public sealed class ParapetSectionViewModel : ObservableObject
     private ParapetProfileProposal? selectedProposal;
     private IReadOnlyList<ParapetProfileProposal> proposals=[];
     private string designStatus="";
+    private IReadOnlyList<ParapetVerificationRow> checks=[];
+    public IReadOnlyList<ParapetVerificationRow> Checks {get=>checks;private set=>Set(ref checks,value);}
+    public void UpdateChecks(MemberCheck[] members,double? limit)=>Checks=ParapetVerificationRow.Build(members,limit);
     public ParapetSectionViewModel(Action changed,Func<bool,ParapetProfileProposal[]>? design=null)
     {
         this.changed = changed;this.design=design;
