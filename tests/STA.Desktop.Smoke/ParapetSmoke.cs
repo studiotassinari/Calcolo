@@ -49,6 +49,26 @@ internal static class ParapetSmoke
             Check(vm.Handrail.Properties[1].ElasticModulus=="2,667"&&vm.Handrail.Properties[1].Inertia=="5,333","unità cm³/cm⁴ errate");
             render(window,"parapetti-impostazioni",1450);
             Check(((CheckBox)window.FindName("DeflectionCheck")).IsChecked==false,"checkbox SLE");
+            // Il selettore vincola fy, ricalcola subito e conserva i materiali personalizzati nei file.
+            var grade=(ComboBox)window.FindName("SteelGradeField");
+            var fyEditor=Find<TextBox>((DependencyObject)window.FindName("FyField"))!;
+            Check(vm.SteelGrade=="S275"&&!fyEditor.IsEnabled,"acciaio iniziale non vincolato");
+            double originalResistance=vm.Result!.Posts[0].MRd;
+            foreach(var (steel,fy) in new[]{("S235",235d),("S355",355d),("S275",275d)})
+            {
+                grade.SelectedItem=steel;window.UpdateLayout();
+                Check(vm.Build().Fy==fy&&!fyEditor.IsEnabled&&Math.Abs(vm.Result!.Posts[0].MRd/originalResistance-fy/275)<1e-8,"selezione acciaio senza ricalcolo");
+            }
+            grade.SelectedItem="Personalizzato";window.UpdateLayout();Check(fyEditor.IsEnabled,"fy personalizzato bloccato");
+            vm.Fy.Text="315,5";Check(vm.Result is not null&&vm.Build().Fy==315.5,"fy personalizzato non calcolato");
+            vm.Fy.Text="";Check(vm.Result is null&&!vm.WordCommand.CanExecute(null),"fy incompleto mantiene risultati");
+            vm.Fy.Text="355";vm.Load(ParapetFiles.Read(ParapetFiles.Write(vm.Build())));
+            Check(vm.SteelGrade=="Personalizzato"&&vm.Fy.IsEditable&&vm.Fy.Number()==355,"scelta personalizzata persa alla riapertura");
+            vm.Load(new(){Fy=265});Check(vm.SteelGrade=="Personalizzato"&&vm.Fy.Number()==265,"fy pregresso modificato");
+            vm.Load(new(){Fy=235});Check(vm.SteelGrade=="S235"&&!vm.Fy.IsEditable,"acciaio pregresso non riconosciuto");
+            vm.Load(new(){Fy=265,SteelGrade="S275"});Check(vm.SteelGrade=="Personalizzato"&&vm.Fy.Number()==265,"etichetta incoerente cambia fy");
+            vm.Load(new());window.UpdateLayout();
+
             vm.SupportCount="3";Check(vm.Spans.Count==2&&vm.Result?.Posts.Length==3&&vm.WordCommand.CanExecute(null),"ricalcolo immediato appoggi");
             Check(vm.EqualSpans&&vm.Spans[0].IsEditable&&!vm.Spans[1].IsEditable,"luci uguali iniziali");
             render(window,"parapetti-luci-uguali",1450);

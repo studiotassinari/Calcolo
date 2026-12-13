@@ -1,21 +1,14 @@
-TA-Calcolo 1.12.1 aggiorna il modulo **Parapetti in acciaio**.
+TA-Calcolo 1.12.2 aggiorna la lettura delle verifiche nel modulo **Parapetti in acciaio**.
 
-- Carico Hk rappresentato come carico lineare distribuito, con frecce uniformi e vista in pianta che chiarisce la direzione orizzontale.
-- Anteprima del montante più sollecitato: posizione evidenziata, altezza, forza in sommità in kN e diagramma del momento in kNm, anche nella relazione.
-- Risultati con altezza di ciascun montante e forza in testa caratteristica Fk e di progetto FEd, anche nella relazione.
-- **Luci tutte uguali** attivo di default: modifica di L1 e sincronizzazione delle altre luci, disabilitate e in grigio; luci diseguali dei progetti precedenti preservate.
-- **C.S.ₘ = MRd/MEd e C.S.ᵥ = VRd/VEd**, verificati per valori ≥ 1; momento sempre prima del taglio in tabelle e formule.
-- Quote delle sezioni e proprietà Wₑₗ in cm³ e I in cm⁴ sotto il disegno, per entrambi i componenti.
-- Valori numerici sui diagrammi del momento e forza risultante accanto alla freccia in testa al montante.
-- Apertura automatica della relazione appena salvata con l’app predefinita per DOCX; file conservato e messaggio esplicito se l’app non si apre.
-- Calcolo in tempo reale dopo ogni modifica; risultati e stampa vengono disabilitati durante l'inserimento di dati non validi.
-- Aggiunta la sezione **piatto rettangolare pieno**. Valori iniziali: montante **40×40×4** e mancorrente **piatto 40×10 in piano**, con sezione e asse di flessione modificabili.
-- **Progetta profilo** per entrambi i componenti: fino a sei alternative verificate, ordinate per massa, ricerca in tutte le famiglie o nella sola famiglia scelta e applicazione esplicita della riga selezionata. Se la ricerca trova meno di tre alternative, lo dichiara senza mostrare profili non verificati.
-- Raggio degli scatolari automatico secondo EN 10219-2:2019 A.3, senza campo modificabile. Anche i vecchi progetti vengono ricalcolati col raggio nominale.
-- Quando la verifica della deformazione è disattivata, la relazione non la cita e non ne mostra formule, righe o risultati.
+- Finestra iniziale più ampia, fino a **1800 × 1100**, adattata all’area di lavoro disponibile.
+- Riepilogo sotto i dati di ciascun profilo con domanda, capacità e **solo C.S.**, in grassetto su sfondo verde chiaro se verificato o rosso chiaro se non verificato o da completare.
+- Tabella dei risultati con intestazioni e valori centrati, separatori verticali grigio scuro fra i gruppi di colonne e C.S. in grassetto verde scuro o rosso scuro.
+- Menu acciaio **S235, S275, S355, Personalizzato**: fy viene preimpostato rispettivamente a 235, 275 e 355 MPa ed è modificabile soltanto in modalità personalizzata. La scelta è salvata nel progetto; i valori dei progetti precedenti vengono conservati.
+- Prospetto con **somma delle luci fra gli assi** e **ingombro complessivo**, includendo metà larghezza del montante a ciascuna estremità. Per esempio: 4,000 m fra gli assi e 4,040 m fuori tutto con montanti larghi 40 mm.
+- **Momento resistente MRd** del montante più sollecitato rappresentato con linea verticale gialla e valore in grassetto, sulla stessa scala di MEd. Le nuove quote e il riferimento MRd compaiono anche nella relazione Word.
 
-Restano la relazione Word unica sul template TA, le formule native modificabili, la scelta degli appoggi e delle campate e il salvataggio JSON.
+Restano il calcolo in tempo reale, i profili indipendenti, il progetto guidato dei profili e la relazione unica sul template TA con formule Word modificabili.
 
-Le proposte verificano il componente selezionato entro le ipotesi del modulo, non il parapetto completo. Per H, proprietà manuali e piatti sull'asse forte occorre dichiarare un ritegno efficace; ancoraggi, connessioni e stabilità globale restano verifiche separate. Le dimensioni iniziali non implicano un esito favorevole; la disponibilità commerciale delle alternative nominali va riscontrata.
+Per le sezioni definite mediante sole proprietà manuali, la larghezza geometrica non è deducibile: l’ingombro esterno viene indicato come da definire. Un C.S. numericamente favorevole non riceve il colore verde se restano condizioni di applicabilità da completare. I valori fy preimpostati non sostituiscono il riscontro del prodotto e dello spessore; un valore differente si inserisce con Personalizzato.
 
-Validazione: proprietà dei piatti e raggi automatici, alternative ricontrollate dopo l'applicazione con e senza deformazione, calcolo in tempo reale, invalidazione delle proposte, disegni del carico e del montante critico, assenza completa della verifica disattivata nel DOCX, C.S. reciproci e ordine momento/taglio, sincronizzazione delle luci, quote/proprietà, apertura DOCX dopo il salvataggio e gestione dell’errore di apertura, controlli del template.
+Validazione: compilazione della soluzione, suite di calcolo e relazioni, collaudo WPF di selezione acciaio e ricalcolo, abilitazione di fy, conservazione dei file precedenti e dei valori personalizzati, annullamento dei risultati incompleti, anteprime delle quote e dei C.S. e controllo visivo della relazione Word generata.

@@ -5,6 +5,7 @@ Il modulo verifica le sezioni dei montanti e, se attivato, del mancorrente sotto
 ## Impostazione
 
 - Altezza del parapetto, Hk caratteristico (scelte 1, 2, 3 kN/m o valore libero), γQ, γM0, E e fy effettivo del prodotto/spessore.
+- Materiale: **S235, S275, S355 o Personalizzato**. Le tre scelte preimpostano fy a 235, 275 e 355 MPa, rendendo il campo non modificabile; Personalizzato abilita il valore libero. Il fy effettivo va riscontrato sul prodotto e sullo spessore. La scelta si conserva nel JSON anche se un valore personalizzato coincide con un valore preimpostato. I file precedenti conservano il fy originale.
 - Montanti incastrati alla base. Senza mancorrente, Fk = Hk·i con interasse tributario i.
 - **Luci tutte uguali** attivo inizialmente: solo L1 è modificabile; le altre luci, in grigio, si aggiornano insieme. Disattivando la spunta si modificano le singole campate. I file precedenti con luci diseguali restano indipendenti, preservando la geometria.
 - Mancorrente opzionale: da 2 a 20 appoggi, da 1 a 19 campate anche diseguali. Due appoggi danno una trave appoggiata; da tre appoggi il mancorrente è continuo, senza cerniere interne o sbalzi.
@@ -30,6 +31,12 @@ Per i piatti pieni si usano A=b·h, Iy=b·h³/12, Iz=h·b³/12 e i moduli elasti
 I risultati riportano prima i momenti e poi i tagli. I coefficienti mostrati sono **C.S.ₘ=MRd/MEd** e **C.S.ᵥ=VRd/VEd**, con verifica soddisfatta per C.S.≥1, oltre alle condizioni di applicabilità. Per il controllo in sommità attivo, C.S.=δamm/δ. Il motore conserva internamente i rapporti azione/resistenza per i confronti, senza cambiare gli esiti delle verifiche. La notazione non è una semplice sostituzione del simbolo η: i valori visualizzati sono reciproci.
 
 ## Progetta profilo e anteprime
+
+La finestra si apre a 1800 × 1100, entro l’area di lavoro disponibile. Sotto i dati del profilo si leggono domanda, capacità e C.S. del componente selezionato. Il coefficiente è in grassetto su sfondo verde chiaro se soddisfatto, rosso chiaro se non soddisfatto o da completare. Non sono mostrate barre o colonne di utilizzo. Le verifiche in sommità compaiono nel riepilogo solo quando attive.
+
+La tabella dei risultati centra intestazioni e valori e separa con linee grigio scuro i dati geometrici, la flessione, il taglio e lo spostamento. I coefficienti sono in grassetto verde scuro o rosso scuro; un controllo inattivo resta un trattino neutro.
+
+Il prospetto quota la somma delle luci fra gli assi e, sotto, l’ingombro esterno: somma luci + b/2 + b/2, con b larghezza del montante. Le quote sono in m e le aggiunte terminali in mm. Per proprietà di sezione manuali, prive di larghezza geometrica, l’ingombro è indicato come da definire. Il diagramma del montante critico aggiunge la verticale gialla di MRd e il valore in grassetto: la scala comune include sia MEd sia MRd. Entrambe le nuove indicazioni sono riportate nella relazione Word.
 
 Il pulsante è presente nell’editor di ciascun componente e propone fino a sei alternative verificate, ordinate per massa. La ricerca riguarda tutte le famiglie oppure soltanto quella selezionata; per proprietà manuali si cercano le altre famiglie. Si applica la riga scelta con **Usa profilo selezionato**. Vengono verificate le azioni correnti e, per il montante, anche il limite in sommità quando attivo. Un profilo verificato per il mancorrente non implica che i montanti siano verificati, e viceversa. I profili senza le condizioni di applicabilità richieste non vengono proposti.
 

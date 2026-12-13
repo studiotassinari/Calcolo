@@ -17,6 +17,8 @@ public sealed record ParapetProject
     public double GammaQ { get; init; } = 1.5;
     public double GammaM { get; init; } = 1.05;
     public double Fy { get; init; } = 275;
+    // Scelta dell'interfaccia; null identifica i file pregressi, il cui fy deve essere conservato.
+    public string? SteelGrade { get; init; }
     public double E { get; init; } = 210000;
     public bool HandrailEnabled { get; init; } = true;
     public double[] Spans { get; init; } = [1.2];

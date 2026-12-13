@@ -12,7 +12,7 @@ public sealed class ParapetViewModel : ObservableObject
     private readonly IFileService files;
     private readonly IParapetReportService reports;
     private bool loading, syncingSpans, equalSpans=true, handrailEnabled=true, checkDeflection, patterns=true;
-    private string supportCount="2", title="Parapetto in acciaio", status="", loadPreset="3";
+    private string supportCount="2", title="Parapetto in acciaio", status="", loadPreset="3", steelGrade="S275";
     private ParapetResult? result; private ParapetProject? calculated;
     public ParapetViewModel(IFileService files,IParapetReportService? reports=null)
     {
@@ -31,7 +31,7 @@ public sealed class ParapetViewModel : ObservableObject
     public ParapetField[] ReportFields => [Job,ProjectName,Client,DocumentCode];
     public ParapetField Height {get;} public ParapetField Spacing {get;} public ParapetField Hk {get;} public ParapetField GammaQ {get;} public ParapetField GammaM {get;}
     public ParapetField Fy {get;} public ParapetField E {get;} public ParapetField Limit {get;}
-    public ParapetField[] Loads => [Hk,GammaQ,GammaM,Fy,E];
+    public ParapetField[] Loads => [Hk,GammaQ,GammaM];
     public ParapetSectionViewModel Post {get;} public ParapetSectionViewModel Handrail {get;}
     public ObservableCollection<ParapetField> Spans {get;}=[];
     public string Title {get=>title;set {if(Set(ref title,value))Invalidate();}}
@@ -43,8 +43,30 @@ public sealed class ParapetViewModel : ObservableObject
     public string SupportCount {get=>supportCount;set {if(Set(ref supportCount,value)){ResizeSpans();Invalidate();}}}
     public string[] Presets {get;}=["1","2","3","Personalizzato"];
     public string LoadPreset {get=>loadPreset;set {if(Set(ref loadPreset,value)){if(value!="Personalizzato") Hk.Text=value;}}}
+    public string[] SteelGrades {get;}=["S235","S275","S355","Personalizzato"];
+    /// <summary>I tipi preimpostati assegnano fy in MPa. Il valore resta libero soltanto in modalità personalizzata.</summary>
+    public string SteelGrade
+    {
+        get=>steelGrade;
+        set
+        {
+            if(!SteelGrades.Contains(value)||!Set(ref steelGrade,value))return;
+            Fy.IsEditable=value=="Personalizzato";
+            if(PresetFy(value) is double nominal&&Fy.Text!=nominal.ToString(CultureInfo.InvariantCulture))
+                Fy.Text=nominal.ToString(CultureInfo.InvariantCulture);
+            else Invalidate();
+        }
+    }
+    private static double? PresetFy(string? grade)=>grade switch {"S235"=>235,"S275"=>275,"S355"=>355,_=>null};
+    // Un fy pregresso o non coerente con l'etichetta viene riaperto come personalizzato, senza modificarlo.
+    private static string RestoredSteelGrade(ParapetProject p)=>p.SteelGrade is null
+        ?p.Fy switch {235=>"S235",275=>"S275",355=>"S355",_=>"Personalizzato"}
+        :PresetFy(p.SteelGrade)==p.Fy?p.SteelGrade:"Personalizzato";
     public string Status {get=>status;private set=>Set(ref status,value);}
-    public ParapetResult? Result {get=>result;private set {Set(ref result,value);Changed(nameof(Rows));Changed(nameof(Notes));Changed(nameof(Outcome));WordCommand?.Refresh();}}
+    public ParapetResult? Result {get=>result;private set {Set(ref result,value);
+        Post.UpdateChecks(value?.Posts??[],calculated?.CheckTopDeflection==true?calculated.DeflectionLimit:null);
+        Handrail.UpdateChecks(value?.Handrail is { } rail?[rail]:[],null);
+        Changed(nameof(Rows));Changed(nameof(Notes));Changed(nameof(Outcome));WordCommand?.Refresh();}}
     public string Notes=>Result is null?"":string.Join(Environment.NewLine,Result.Notes);
     public string Outcome=>Result is null?"Completare i dati di calcolo":Result.Passed?"Verifiche elencate soddisfatte":"Verifiche non soddisfatte o da completare";
     public IReadOnlyList<ParapetResultRow> Rows=>Result is null||calculated is null?[]:
@@ -79,7 +101,7 @@ public sealed class ParapetViewModel : ObservableObject
     {
         if(HandrailEnabled&&(!int.TryParse(SupportCount,out int n)||n is <2 or >20||Spans.Count!=n-1))throw new ArgumentException("Numero appoggi: inserire un intero da 2 a 20.");
         return new(){Title=Title,JobCode=Job.Text,ProjectName=ProjectName.Text,Client=Client.Text,DocumentCode=DocumentCode.Text,Height=Height.Number(),Spacing=HandrailEnabled?OptionalNumber(Spacing,1.2):Spacing.Number(),Hk=Hk.Number(),GammaQ=GammaQ.Number(),GammaM=GammaM.Number(),
-            Fy=Fy.Number(),E=E.Number(),HandrailEnabled=HandrailEnabled,PatternLoading=Patterns,EqualSpans=EqualSpans,Spans=Spans.Select(f=>HandrailEnabled?f.Number():OptionalNumber(f,1.2)).ToArray(),
+            Fy=Fy.Number(),SteelGrade=SteelGrade,E=E.Number(),HandrailEnabled=HandrailEnabled,PatternLoading=Patterns,EqualSpans=EqualSpans,Spans=Spans.Select(f=>HandrailEnabled?f.Number():OptionalNumber(f,1.2)).ToArray(),
             CheckTopDeflection=CheckDeflection,DeflectionLimit=CheckDeflection?Limit.Number():OptionalNumber(Limit,10),Post=Post.Build(),Handrail=HandrailEnabled?Handrail.Build():OptionalSection(Handrail)};
     }
     // Le opzioni inattive non impediscono il calcolo, ma i loro valori validi restano nel progetto.
@@ -93,6 +115,7 @@ public sealed class ParapetViewModel : ObservableObject
             Title=p.Title;HandrailEnabled=p.HandrailEnabled;CheckDeflection=p.CheckTopDeflection;Patterns=p.PatternLoading;EqualSpans=p.EqualSpans&&p.Spans.Distinct().Count()<=1;
             foreach(var (f,v) in new[]{(Height,p.Height),(Spacing,p.Spacing),(Hk,p.Hk),(GammaQ,p.GammaQ),(GammaM,p.GammaM),(Fy,p.Fy),(E,p.E),(Limit,p.DeflectionLimit)})
                 f.Text=v.ToString("G12",CultureInfo.InvariantCulture);
+            steelGrade=RestoredSteelGrade(p);Fy.IsEditable=steelGrade=="Personalizzato";Changed(nameof(SteelGrade));
             LoadPreset=new[]{1d,2d,3d}.Contains(p.Hk)?p.Hk.ToString(CultureInfo.InvariantCulture):"Personalizzato";
             SupportCount=(p.Spans.Length+1).ToString(CultureInfo.InvariantCulture);ResizeSpans();
             for(int i=0;i<p.Spans.Length;i++)Spans[i].Text=p.Spans[i].ToString("G12",CultureInfo.InvariantCulture);
@@ -127,6 +150,11 @@ public sealed class ParapetResultRow(MemberCheck r,double height,double gammaQ,b
     public string TopForceEd=>post?N(r.VEd):"—";
     public string Member=>r.Name; public string V=>N(r.VEd);public string M=>N(r.MEd);public string VRd=>N(r.VRd);public string MRd=>N(r.MRd);
     public string SafetyM=>N(r.BendingSafetyFactor);public string SafetyV=>N(r.ShearSafetyFactor);
+    // I coefficienti hanno un esito autonomo; le verifiche inattive mantengono il trattino neutro.
+    private string SafetyColor(double? coefficient)=>coefficient is null?"#526778":r.Applicable&&coefficient>=1?"#1D6634":"#9A2525";
+    public string SafetyMColor=>SafetyColor(r.BendingSafetyFactor);
+    public string SafetyVColor=>SafetyColor(r.ShearSafetyFactor);
+    public string SafetyDeltaColor=>SafetyColor(r.DeflectionSafetyFactor);
     public string Delta=>r.Deflection is double d?N(d):"—";
     public string SafetyDelta=>r.DeflectionSafetyFactor is double d?N(d):"—";
     public string Outcome=>!r.Applicable?"Da completare":r.Passed?"Soddisfatta":"Non soddisfatta";

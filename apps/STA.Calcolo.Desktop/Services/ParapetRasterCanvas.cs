@@ -27,6 +27,11 @@ internal sealed class ParapetRasterCanvas(Gdi.Graphics graphics):ParapetCanvas
         using var fill=new Gdi.SolidBrush(Color(brush));graphics.FillPath(fill,path);
         if(pen is not null){using var p=new Gdi.Pen(Color(pen.Brush),(float)pen.Thickness);graphics.DrawPath(p,path);}
     }
+    public override void BoldText(string text,double x,double y,double size,Brush brush)
+    {
+        using var font=new Gdi.Font("Arial",(float)size,Gdi.FontStyle.Bold,Gdi.GraphicsUnit.Pixel);
+        using var fill=new Gdi.SolidBrush(Color(brush));graphics.DrawString(text,font,fill,(float)x,(float)y,Gdi.StringFormat.GenericTypographic);
+    }
     public override void Text(string text,double x,double y,double size,Brush brush)
     {
         using var font=new Gdi.Font("Arial",(float)size,Gdi.FontStyle.Regular,Gdi.GraphicsUnit.Pixel);
