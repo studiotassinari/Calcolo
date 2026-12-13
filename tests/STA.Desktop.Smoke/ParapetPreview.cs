@@ -28,6 +28,52 @@ internal static class ParapetPreview
         bitmap.Render(drawing);using var file=File.Create("artifacts/preview/"+name+".png");
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));encoder.Save(file);
     }
+    /// <summary>Anteprima CHS e pesi, ricavata dagli stessi controlli e calcoli della finestra.</summary>
+    public static void RunChs()
+    {
+        Directory.CreateDirectory("artifacts/preview");
+        var project=new ParapetProject{Height=1.15,Spans=[1,1,1,1],Fy=355,SteelGrade="S355",
+            Post=new(){Family="CHS",Diameter=88.9,T=4},Handrail=new(){Family="CHS",Diameter=48.3,T=3.2}};
+        var vm=new ParapetViewModel(new MemoryFileService());vm.Load(project);
+        var window=new ParapetWindow{DataContext=vm,WindowStartupLocation=WindowStartupLocation.Manual,Left=-16000,Top=-16000};
+        try
+        {
+            window.Show();window.UpdateLayout();
+            Capture(Find<ParapetSectionView>(window)!,"chs-montante");
+            Capture((FrameworkElement)window.FindName("FrontMatterPanel"),"tageco-importazione");
+            File.WriteAllBytes("artifacts/preview/schema-relazione.png",ParapetReportService.Render(new ParapetDrawing{Project=project,Result=vm.Result,ShowOverallDimension=false},900,390));
+            File.WriteAllBytes("artifacts/preview/chs-sezione.png",ParapetReportService.Render(new ParapetSectionDrawing{Section=project.Post},520,330));
+            ((TabControl)window.FindName("MainTabs")).SelectedIndex=1;window.UpdateLayout();
+            Capture((FrameworkElement)window.FindName("WeightPanel"),"chs-pesi");
+            File.WriteAllBytes("artifacts/preview/chs-relazione.docx",new ParapetReportService().Word(project,vm.Result!));
+            Console.WriteLine("PASS anteprima CHS e stima pesi: "+string.Join("; ",vm.WeightRows.Select(v=>v.Label+" = "+v.Value)));
+        }
+        finally{window.Close();}
+    }
+    /// <summary>Prova esplicita di rete, esclusa dai test ordinari: usa il servizio reale e mostra solo il frontespizio.</summary>
+    public static void RunTaGeco()
+    {
+        var vm=new ParapetViewModel(new MemoryFileService());
+        var window=new ParapetWindow{DataContext=vm,WindowStartupLocation=WindowStartupLocation.Manual,Left=-16000,Top=-16000};
+        try
+        {
+            window.Show();vm.Job.Text="C26048";
+            // Il comando parte dal dispatcher come un vero clic, anche senza Application.Run nel collaudo.
+            Task task=Task.CompletedTask;
+            window.Dispatcher.Invoke(()=>task=vm.ImportJobAsync());
+            if(!task.IsCompleted)
+            {
+                var dispatcher=window.Dispatcher;var frame=new System.Windows.Threading.DispatcherFrame();
+                _=task.ContinueWith(_=>dispatcher.BeginInvoke(new Action(()=>frame.Continue=false)));
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+            }
+            task.GetAwaiter().GetResult();
+            Check(vm.ImportStatus=="Commessa C26048 importata.",vm.ImportStatus);
+            window.UpdateLayout();Capture((FrameworkElement)window.FindName("FrontMatterPanel"),"tageco-importato");
+            Console.WriteLine("PASS importazione reale: "+vm.Job.Text+"; "+vm.ProjectName.Text+"; "+vm.Client.Text);
+        }
+        finally{window.Close();}
+    }
     public static void Run()
     {
         Directory.CreateDirectory("artifacts/preview");

@@ -19,17 +19,20 @@ public static class ParapetReportBuilder
             ["Altezza del parapetto h [m]",N(p.Height)],["Spinta caratteristica Hk [kN/m]",N(p.Hk)],
             ["Coefficiente parziale γQ",N(p.GammaQ)],["Coefficiente parziale γM0",N(p.GammaM)],
             ["Snervamento effettivo fy [MPa]",N(p.Fy)],["Modulo elastico E [MPa]",N(p.E)],
-            ["Mancorrente",p.HandrailEnabled?"Attivo":"Disattivato"],
             ..(p.CheckTopDeflection?new string[][]{["Deformazione in sommità","Attiva"]}:[])
         ],[2,1]));
-        b.Add(new ChapterParagraph("Riferimenti: D.M. 17 gennaio 2018, NTC 2018, §3.1.4.3 e Tab. 3.1.II per la spinta orizzontale; §4.2.3 e §4.2.4.1.2 per le verifiche di resistenza. Il valore Hk deve essere scelto in funzione della destinazione d'uso. Non è automaticamente imposto pari a 3 kN/m."));
+        b.Add(new ChapterParagraph("Riferimenti: D.M. 17 gennaio 2018, NTC 2018, §3.1.4.3 e Tab. 3.1.II per la spinta orizzontale; §4.2.3 e §4.2.4.1.2 per le verifiche di resistenza."));
         b.Add(new ChapterFormula(@"H_{d} = γ_{Q} H_{k}",$"Hd = {N(p.GammaQ)} × {N(p.Hk)} = {N(p.GammaQ*p.Hk)} kN/m."));
         b.Add(new ChapterFigure(scheme,"Carico lineare distribuito Hk lungo il bordo superiore; direzione orizzontale normale al parapetto."));
-        foreach(string note in r.Notes)b.Add(new ChapterParagraph(note));
+        // Le due note generali restano nel programma, ma sono escluse dalla relazione richiesta.
+        foreach(string note in r.Notes)
+            if(note is not ("Ancoraggi, piastre, saldature, tamponamenti, torsione e carichi diversi da Hk richiedono verifiche separate."
+                or "Mancorrente prismatico su appoggi ideali a traslazione impedita e rotazione libera; modello del mancorrente separato da quello dei montanti."))
+                b.Add(new ChapterParagraph(note));
         if(p.HandrailEnabled)
         {
             b.Add(new ChapterTable("Schema del mancorrente",["Campata","Luce [m]"],
-                p.Spans.Select((l,i)=>new[]{$"L{i+1}",N(l)}).ToArray(),[1,1]));
+                p.Spans.Select((l,i)=>new[]{ParapetDimensions.SpanLabel(i+1),N(l)}).ToArray(),[1,1]));
             b.Add(new ChapterParagraph($"Numero di appoggi: {p.Spans.Length+1}. "+
                 (p.PatternLoading?"Inviluppo delle disposizioni indipendenti di carico sulle campate: per ogni azione si sommano i contributi unitari sfavorevoli.":
                 "Carico contemporaneo su tutte le campate; non sono inviluppate disposizioni parziali.")));
@@ -45,8 +48,8 @@ public static class ParapetReportBuilder
         }
         else b.Add(new ChapterFormula(@"F_{k} = H_{k} i",$"Interasse tributario i = {N(p.Spacing)} m; Fk = {N(p.Hk*p.Spacing)} kN."));
         b.Add(new ChapterHeading(2,"Sezioni dei componenti"));
-        Section("Montante",r.PostSection,postFigure);
-        if(r.HandrailSection is not null)Section("Mancorrente",r.HandrailSection,railFigure!);
+        Section("Montante",p.Post,r.PostSection,postFigure);
+        if(r.HandrailSection is not null)Section("Mancorrente",p.Handrail,r.HandrailSection,railFigure!);
         b.Add(new ChapterHeading(2,"Formule delle verifiche"));
         b.Add(new ChapterFormula(@"M_{Ed,i} = γ_{Q} F_{k,i} h ; V_{Ed,i} = γ_{Q} F_{k,i}","Fk,i è il massimo valore assoluto della reazione caratteristica, oppure Hk·i senza mancorrente. Il momento massimo del montante è all'incastro."));
         b.Add(new ChapterFormula(@"M_{Rd,0} = \frac{W_{el} f_{y}}{γ_{M0}} ; V_{Rd} = \frac{A_{v} f_{y}}{\sqrt{3} γ_{M0}}",
@@ -71,16 +74,24 @@ public static class ParapetReportBuilder
             b.Add(new ChapterHeading(2,"Risultati del mancorrente"));
             Results([r.Handrail]);
         }
-        b.Add(new ChapterParagraph("Gli esiti riguardano le verifiche elencate e non costituiscono verifica degli ancoraggi, delle connessioni e del sistema completo."));
+        // La stima dei pesi è disponibile soltanto nei risultati del programma.
         return new(p.Title,b);
 
-        void Section(string title,SectionProperties s,byte[] png)
+        void Section(string title,SectionInput input,SectionProperties s,byte[] png)
         {
             b.Add(new ChapterHeading(3,title+": "+s.Name));
             b.Add(new ChapterFigure(png,$"Sezione del {title.ToLowerInvariant()}; asse di flessione {s.Axis}.",.45));
             b.Add(new ChapterTable("Proprietà della sezione",["A [cm²]","Iy [cm⁴]","Iz [cm⁴]","Wel,y [cm³]","Wel,z [cm³]","Av [cm²]"],
                 [new[]{N(s.Area/100),N(s.Iy/10000),N(s.Iz/10000),N(s.Wy/1000),N(s.Wz/1000),N(s.Av/100)}],null,0));
-            b.Add(new ChapterParagraph(s.Note));
+            if(input.Family=="CHS")
+            {
+                // Le espressioni geometriche e il limite locale sono equazioni OMML, senza duplicati testuali.
+                b.Add(new ChapterFormula(@"d = D - 2t ; A = \frac{π (D^{2} - d^{2})}{4}","Diametri e spessore in mm; area in mm²."));
+                b.Add(new ChapterFormula(@"I_{y} = I_{z} = \frac{π (D^{4} - d^{4})}{64} ; W_{el} = \frac{2I}{D} ; A_{v} = \frac{2A}{π}","Inerzia in mm⁴ e modulo elastico in mm³; valori tabellati convertiti in cm. Area di taglio secondo NTC 2018 [4.2.23]."));
+                b.Add(new ChapterFormula(@"\frac{D}{t} ≤ 90 ε^{2} ; ε = \sqrt{\frac{235}{f_{y}}}",
+                    "Verifica elastica, limite di classe 3 (NTC 2018, Tab. 4.2.V); fy in MPa. Proprietà identiche attorno a y e z."));
+            }
+            else b.Add(new ChapterParagraph(s.Note));
             b.Add(new ChapterParagraph("Applicabilità locale: "+(s.LocalValid?"ammessa.":"fuori dai limiti geometrici locali.")+
                 " Stabilità fuori piano: "+(s.StabilityValid?"ipotesi del modello da riscontrare; nessuna verifica globale eseguita.":"da completare; ritegno efficace non dichiarato.")));
         }

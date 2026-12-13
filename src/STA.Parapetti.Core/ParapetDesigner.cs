@@ -7,7 +7,7 @@ public enum ParapetMember { Post, Handrail }
 public sealed record ParapetProfileProposal(SectionInput Section, SectionProperties Properties, MemberCheck[] Checks)
 {
     public string Name => Properties.Name;
-    public double Mass => Properties.Area * .00785;
+    public double Mass => ParapetWeights.PerMetre(Properties.Area);
     public double BendingSafetyFactor => Checks.Min(c=>c.BendingSafetyFactor);
     public double ShearSafetyFactor => Checks.Min(c=>c.ShearSafetyFactor);
     public double? DeflectionSafetyFactor => Checks.Any(c=>c.DeflectionSafetyFactor is not null)?Checks.Min(c=>c.DeflectionSafetyFactor):null;
@@ -56,6 +56,10 @@ public static class ParapetDesigner
                 yield return current with{Family="RHS",B=b,H=h,T=t,Radius=ParapetSections.CornerRadius(t)};
                 yield return current with{Family="RHS",B=h,H=b,T=t,Radius=ParapetSections.CornerRadius(t)};
             }
+        // Diametri nominali usuali; la disponibilità commerciale delle coppie D/t va riscontrata.
+        double[] diameters=[21.3,26.9,33.7,42.4,48.3,60.3,76.1,88.9,101.6,114.3,139.7,168.3,193.7,219.1,244.5,273,323.9];
+        foreach(double diameter in diameters)foreach(double t in thicknesses)
+            if(2*t<diameter)yield return current with{Family="CHS",Diameter=diameter,B=diameter,H=diameter,T=t,Radius=diameter/2};
         double[] flatThicknesses=[4,5,6,8,10,12,15,20,25,30,40];
         foreach(double width in sides)foreach(double t in flatThicknesses)
             if(width>=2*t)

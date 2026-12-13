@@ -106,6 +106,32 @@ internal static class ParapetChecks
         Check(restored.Spans.SequenceEqual(new[]{.9,1.3,1.1})&&restored.CheckTopDeflection,"round trip");
         var max=ParapetCalculator.Calculate(p with{Spans=Enumerable.Repeat(1.2,19).ToArray()});
         Check(max.Posts.Length==20,"20 appoggi");
+        // Valori indipendenti tabellati CHS 48,3×3,2 (Eurocode Applied, arrotondamenti della tabella).
+        var tube=new SectionInput{Family="CHS",Diameter=48.3,T=3.2};var chs=ParapetSections.Calculate(tube,235);
+        Near(chs.Area,453,.002);Near(chs.Iy,115900,.001);Near(chs.Wy,4797,.001);Near(chs.AvY,288.64);
+        Near(ParapetWeights.PerMetre(chs.Area),3.56,.002);Near(chs.Iy,chs.Iz);Near(chs.Wy,chs.Wz);
+        Near(ParapetSections.Calculate(tube with{Axis="z"},235).W,chs.W);
+        Check(ParapetSections.Calculate(tube with{Diameter=90,T=1},235).LocalValid,"CHS limite classe 3");
+        Check(!ParapetSections.Calculate(tube with{Diameter=90.01,T=1},235).LocalValid,"CHS classe 4 ammessa");
+        Check(!ParapetSections.Calculate(tube with{Diameter=60,T=1},355).LocalValid,"CHS classe non dipende da fy");
+        Reject(()=>ParapetSections.Calculate(tube with{Diameter=6,T=3},275));Reject(()=>ParapetSections.Calculate(tube with{Diameter=double.NaN},275));
+        var tubeProject=p with{Post=tube,Handrail=tube};
+        Near(ParapetFiles.Read(ParapetFiles.Write(tubeProject)).Post.Diameter,48.3);
+        foreach(var member in new[]{ParapetMember.Post,ParapetMember.Handrail})
+        {
+            var alternatives=ParapetDesigner.Find(tubeProject,member,true);
+            Check(alternatives.Length>=3&&alternatives.All(c=>c.Section.Family=="CHS"&&c.Checks.All(v=>v.Passed)),"alternative CHS non verificate");
+        }
+        // Massa con geometria elementare: 5 montanti da 1,2 m, area 400 mm²; mancorrente 4,04 m.
+        var massProject=p with{Height=1.2,Spans=[1,1,1,1],Post=new(){Family="FLAT",B=40,H=10,LaterallyRestrained=true},Handrail=p.Handrail with{LaterallyRestrained=true}};
+        var mass=ParapetWeights.Calculate(massProject,ParapetCalculator.Calculate(massProject));
+        Near(mass.SinglePost,3.768);Near(mass.AllPosts!.Value,18.84);Near(mass.Handrail!.Value,12.6856);Near(mass.Total!.Value,31.5256);Near(mass.PerMetre!.Value,7.8814);
+        Check(mass.PostCount==5,"numero montanti nella stima");Near(mass.SpanLength!.Value,4);Near(mass.HandrailLength!.Value,4.04);
+        Near(ParapetDimensions.OverallLength(tubeProject)!.Value,1.2483);
+        var singleProject=massProject with{HandrailEnabled=false};var singleMass=ParapetWeights.Calculate(singleProject,ParapetCalculator.Calculate(singleProject));
+        Near(singleMass.SinglePost,3.768);Check(singleMass.Total is null&&singleMass.PerMetre is null,"totali inventati senza schema completo");
+        var manualProject=massProject with{Post=custom};var manualMass=ParapetWeights.Calculate(manualProject,ParapetCalculator.Calculate(manualProject));
+        Near(manualMass.HandrailLength!.Value,4);Check(manualMass.Note.Contains("somma delle campate"),"lunghezza manuale non dichiarata");
         Console.WriteLine("PASS parapetti: casi analitici, equilibrio, continuità, inviluppi contro enumerazione, sezioni, SLE opzionale, validazione e JSON");
     }
 }

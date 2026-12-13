@@ -12,6 +12,9 @@ public sealed class ParapetDrawing : FrameworkElement
     public static readonly DependencyProperty ResultProperty=DependencyProperty.Register(nameof(Result),typeof(ParapetResult),typeof(ParapetDrawing),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty DiagramProperty=DependencyProperty.Register(nameof(Diagram),typeof(bool),typeof(ParapetDrawing),new FrameworkPropertyMetadata(false,FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty CriticalPostProperty=DependencyProperty.Register(nameof(CriticalPost),typeof(bool),typeof(ParapetDrawing),new FrameworkPropertyMetadata(false,FrameworkPropertyMetadataOptions.AffectsRender));
+    // L'ingombro resta nel programma; il servizio di stampa disattiva solo questa quota.
+    public static readonly DependencyProperty ShowOverallDimensionProperty=DependencyProperty.Register(nameof(ShowOverallDimension),typeof(bool),typeof(ParapetDrawing),new FrameworkPropertyMetadata(true,FrameworkPropertyMetadataOptions.AffectsRender));
+    public bool ShowOverallDimension {get=>(bool)GetValue(ShowOverallDimensionProperty);set=>SetValue(ShowOverallDimensionProperty,value);}
     public bool CriticalPost {get=>(bool)GetValue(CriticalPostProperty);set=>SetValue(CriticalPostProperty,value);}
     public ParapetProject? Project {get=>(ParapetProject?)GetValue(ProjectProperty);set=>SetValue(ProjectProperty,value);}
     public ParapetResult? Result {get=>(ParapetResult?)GetValue(ResultProperty);set=>SetValue(ResultProperty,value);}
@@ -34,7 +37,7 @@ public sealed class ParapetDrawing : FrameworkElement
         var p=Project;if(p is null||size.Width<100||size.Height<100)return;
         if(CriticalPost){DrawCriticalPost(dc,p,size);return;}
         if(Diagram){DrawDiagram(dc,p,size);return;}
-        double width=size.Width,y=160,bottom=size.Height-(p.HandrailEnabled?112:40),left=85,right=width-35;
+        double width=size.Width,y=160,bottom=size.Height-(p.HandrailEnabled?(ShowOverallDimension?112:70):40),left=85,right=width-35;
         Text(dc,$"Carico lineare distribuito Hk = {p.Hk:0.###} kN/m",12,8,14,Teal);
         Text(dc,"Vista in pianta: spinta orizzontale normale al parapetto",12,30,10);
         var orange=new SolidColorBrush(Color.FromRgb(218,128,24));
@@ -66,14 +69,15 @@ public sealed class ParapetDrawing : FrameworkElement
             if(i<p.Spans.Length)
             {
                 double next=x+(right-left)*p.Spans[i]/total;
-                if(p.Spans.Length<=6)Text(dc,$"L{i+1}={p.Spans[i]:0.##} m",(x+next)/2-24,y+18,10);
+                if(p.Spans.Length<=6)Text(dc,$"{ParapetDimensions.SpanLabel(i+1)}={p.Spans[i]:0.##} m",(x+next)/2-24,y+18,10);
                 sum+=p.Spans[i];
             }
         }
         Line(dc,left-22,y,left-22,bottom);Line(dc,left-27,y,left-17,y);Line(dc,left-27,bottom,left-17,bottom);
         Text(dc,$"h={p.Height:0.##} m",5,(y+bottom)/2,10);
         var culture=CultureInfo.GetCultureInfo("it-IT");
-        Dimension(dc,left,right,bottom+45,$"Somma luci = {total.ToString("0.000",culture)} m",bottom+28);
+        Dimension(dc,left,right,bottom+45,$"Somma campate = {total.ToString("0.000",culture)} m",bottom+28);
+        if(!ShowOverallDimension)return;
         if(ParapetDimensions.OverallLength(p) is double overall)
         {
             double half=postPixels/2;
@@ -171,13 +175,15 @@ public sealed class ParapetSectionDrawing : FrameworkElement
     {
         dc.DrawRectangle(Brushes.White,null,new Rect(size));var s=Section;if(s is null)return;
         double b=s.Family=="SHS"?s.H:s.B,h=s.H,t=s.T,tf=t;
+        if(s.Family=="CHS")b=h=s.Diameter;
         if(s.Family=="H")
         {
             var p=ProfileCatalog.All.FirstOrDefault(p=>p.Id==s.ProfileId);if(p is null)return;b=p.B;h=p.H;t=p.Tw;tf=p.Tf;
         }
         if(b<=0||h<=0||t<=0||!double.IsFinite(b+h+t))return;
-        double scale=Math.Min((size.Width-100)/b,(size.Height-110)/h);if(scale<=0)return;
-        double ww=b*scale,hh=h*scale,cx=size.Width/2,cy=(size.Height-30)/2,x=cx-ww/2,y=cy-hh/2;
+        // Il margine destro ospita il richiamo dello spessore, vicino al profilo e completo di unità.
+        double scale=Math.Min((size.Width-150)/b,(size.Height-110)/h);if(scale<=0)return;
+        double ww=b*scale,hh=h*scale,cx=(size.Width-36)/2,cy=(size.Height-30)/2,x=cx-ww/2,y=cy-hh/2;
         var pen=new Pen(ParapetDrawing.Ink,1.5);var fill=new SolidColorBrush(Color.FromRgb(217,229,231));
         if(s.Family=="H")
         {
@@ -187,7 +193,7 @@ public sealed class ParapetSectionDrawing : FrameworkElement
         else if(s.Family=="FLAT")dc.DrawRectangle(fill,pen,new Rect(x,y,ww,hh));
         else
         {
-            double nominalRadius=s.Family is "SHS" or "RHS"?ParapetSections.CornerRadius(s.T):0;
+            double nominalRadius=s.Family=="CHS"?s.Diameter/2:s.Family is "SHS" or "RHS"?ParapetSections.CornerRadius(s.T):0;
             double r=Math.Clamp(nominalRadius*scale,0,Math.Min(ww,hh)/2);
             dc.DrawRoundedRectangle(fill,pen,new Rect(x,y,ww,hh),r,r);
             if(s.Family!="CUSTOM"&&ww>2*t*scale&&hh>2*t*scale)
@@ -202,18 +208,25 @@ public sealed class ParapetSectionDrawing : FrameworkElement
             ParapetDrawing.Line(dc,x,y+hh,x,dimensionY+5);ParapetDrawing.Line(dc,x+ww,y+hh,x+ww,dimensionY+5);
             ParapetDrawing.Line(dc,x,dimensionY,x+ww,dimensionY);
             foreach(double xx in new[]{x,x+ww})ParapetDrawing.Line(dc,xx-3,dimensionY+3,xx+3,dimensionY-3);
-            ParapetDrawing.Text(dc,$"b={b:0.##} mm",cx-25,dimensionY+4,10);
+            ParapetDrawing.Text(dc,s.Family=="CHS"?$"D={b:0.##} mm":$"b={b:0.##} mm",cx-25,dimensionY+4,10);
+            if(s.Family!="CHS")
+            {
             ParapetDrawing.Line(dc,dimensionX-5,y,x,y);ParapetDrawing.Line(dc,dimensionX-5,y+hh,x,y+hh);
             ParapetDrawing.Line(dc,dimensionX,y,dimensionX,y+hh);
             foreach(double yy in new[]{y,y+hh})ParapetDrawing.Line(dc,dimensionX-3,yy+3,dimensionX+3,yy-3);
             ParapetDrawing.Text(dc,$"h={h:0.##}",Math.Max(2,dimensionX-38),cy-7,10);
-            string thickness=s.Family=="H"?$"tw={t:0.##} mm; tf={tf:0.##} mm":s.Family=="FLAT"?"Quote in mm":$"t={t:0.##} mm; r={ParapetSections.CornerRadius(t):0.##} mm automatico";
+            }
+            string thickness=s.Family=="CHS"?$"d={s.Diameter-2*t:0.##} mm; t={t:0.##} mm":s.Family=="H"?$"tw={t:0.##} mm; tf={tf:0.##} mm":s.Family=="FLAT"?"Quote in mm":$"t={t:0.##} mm; r={ParapetSections.CornerRadius(t):0.##} mm automatico";
             ParapetDrawing.Text(dc,thickness,8,size.Height-16,10);
-            if(s.Family is "SHS" or "RHS")
+            if(s.Family is "SHS" or "RHS" or "CHS")
             {
                 double px=x+ww-t*scale/2,py=cy+hh*.2;
-                ParapetDrawing.Line(dc,px,py,size.Width-12,py+18,ParapetDrawing.Teal,1);
-                ParapetDrawing.Text(dc,$"t={t:0.##}",size.Width-40,py+20,10,ParapetDrawing.Teal);
+                // Sul tubo circolare il richiamo raggiunge la parete lungo un raggio inclinato.
+                if(s.Family=="CHS"){double radial=ww/2-t*scale/2;px=cx+radial*Math.Cos(Math.PI/6);py=cy+radial*Math.Sin(Math.PI/6);}
+                // Il richiamo segue il bordo della sezione, senza allungarsi con la finestra.
+                double labelX=x+ww+12;
+                ParapetDrawing.Line(dc,px,py,labelX+50,py+18,ParapetDrawing.Teal,1);
+                ParapetDrawing.Text(dc,$"t = {t:0.##} mm",labelX,py+20,10,ParapetDrawing.Teal);
             }
         }
         else ParapetDrawing.Text(dc,"Schema indicativo: proprietà manuali",8,size.Height-16,10);

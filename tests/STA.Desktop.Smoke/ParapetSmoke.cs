@@ -38,17 +38,32 @@ internal static class ParapetSmoke
     private static void Check(bool ok,string message){if(!ok)throw new Exception("Parapetti WPF: "+message);}
     public static void Run(Action<Window,string,double> render)
     {
+        TaGecoImportSmoke.Run();
         var trace=new BindingErrors();var source=PresentationTraceSources.DataBindingSource;var old=source.Switch.Level;
         source.Switch.Level=SourceLevels.Error;source.Listeners.Add(trace);
         var files=new MemoryFileService();var vm=new ParapetViewModel(files);var window=new ParapetWindow{DataContext=vm,WindowStartupLocation=WindowStartupLocation.Manual,Left=-16000,Top=-16000};
         try
         {
             Check(vm.Result is not null&&!vm.CheckDeflection,"stato iniziale");
+            // CHS su entrambi i componenti: proprietà, campi, stima in tempo reale e salvataggio del diametro.
+            vm.Post.Family="CHS";vm.Post.Field("d").Text="88,9";vm.Post.Field("t").Text="4";
+            vm.Handrail.Family="CHS";vm.Handrail.Field("d").Text="48,3";vm.Handrail.Field("t").Text="3,2";
+            Check(vm.Result is not null&&vm.Post.VisibleFields.Count==2&&vm.Post.Properties[0].Inertia==vm.Post.Properties[1].Inertia,"CHS non aggiornato");
+            Check(vm.WeightRows.Count==7&&vm.WeightRows[3].Value.Contains("kg"),"pesi non presenti");
+            var weightBefore=vm.WeightRows[3].Value;vm.Post.Field("d").Text="101,6";Check(vm.WeightRows[3].Value!=weightBefore,"peso obsoleto dopo modifica");
+            vm.Load(ParapetFiles.Read(ParapetFiles.Write(vm.Build())));Check(vm.Post.Field("d").Number()==101.6&&vm.Handrail.Field("d").Number()==48.3,"diametri persi nel JSON");
+            vm.Post.Field("d").Text="";Check(vm.Result is null&&vm.WeightRows.Count==0,"peso obsoleto con dati incompleti");
+            vm.Load(new());
+
             Check(vm.Post.Family=="SHS"&&vm.Post.Field("h").Text=="40"&&vm.Handrail.Family=="FLAT"&&vm.Handrail.Field("b").Text=="40"&&vm.Handrail.Field("h").Text=="10"&&vm.Handrail.Axis=="z","sezioni indipendenti");
             Check(vm.Post.Properties.Count==2&&vm.Handrail.Properties.Count==2,"proprietà geometriche mancanti");
             Check(vm.Handrail.Properties[1].ElasticModulus=="2,667"&&vm.Handrail.Properties[1].Inertia=="5,333","unità cm³/cm⁴ errate");
             render(window,"parapetti-impostazioni",1450);
             Check(((CheckBox)window.FindName("DeflectionCheck")).IsChecked==false,"checkbox SLE");
+            Check(((TextBlock)window.FindName("JobCodePlaceholder")).FontStyle==FontStyles.Italic&&((TextBlock)window.FindName("JobCodePlaceholder")).Visibility==Visibility.Visible,"esempio codice non in corsivo o non visibile");
+            Check(!((Button)window.FindName("ImportJobButton")).IsEnabled,"importazione attiva senza codice");
+            vm.Job.Text="C26048";window.UpdateLayout();Check(((Button)window.FindName("ImportJobButton")).IsEnabled&&((TextBlock)window.FindName("JobCodePlaceholder")).Visibility==Visibility.Collapsed,"campo importazione non collegato");
+            vm.Job.Text="";
             // Il selettore vincola fy, ricalcola subito e conserva i materiali personalizzati nei file.
             var grade=(ComboBox)window.FindName("SteelGradeField");
             var fyEditor=Find<TextBox>((DependencyObject)window.FindName("FyField"))!;
@@ -69,6 +84,12 @@ internal static class ParapetSmoke
             vm.Load(new(){Fy=265,SteelGrade="S275"});Check(vm.SteelGrade=="Personalizzato"&&vm.Fy.Number()==265,"etichetta incoerente cambia fy");
             vm.Load(new());window.UpdateLayout();
 
+            var diagramProject=new ParapetProject{Spans=[1,1,1]};
+            var screenCanvas=new RecordedCanvas();new ParapetDrawing{Project=diagramProject}.Draw(screenCanvas,new Size(900,390));
+            var reportCanvas=new RecordedCanvas();new ParapetDrawing{Project=diagramProject,ShowOverallDimension=false}.Draw(reportCanvas,new Size(900,390));
+            Check(screenCanvas.Texts.Any(t=>t.StartsWith("Ingombro totale"))&&!reportCanvas.Texts.Any(t=>t.Contains("Ingombro")||t.Contains("mm +")),"quote di ingombro della stampa");
+            Check(reportCanvas.Texts.Any(t=>t.StartsWith("Somma campate"))&&reportCanvas.Texts.Any(t=>t.StartsWith("L₁="))&&!reportCanvas.Texts.Any(t=>t.StartsWith("L1=")),"etichette delle campate");
+            Check(ParapetDimensions.SpanLabel(19)=="L₁₉","indice a due cifre non in pedice");
             vm.SupportCount="3";Check(vm.Spans.Count==2&&vm.Result?.Posts.Length==3&&vm.WordCommand.CanExecute(null),"ricalcolo immediato appoggi");
             Check(vm.EqualSpans&&vm.Spans[0].IsEditable&&!vm.Spans[1].IsEditable,"luci uguali iniziali");
             render(window,"parapetti-luci-uguali",1450);

@@ -24,13 +24,13 @@ public sealed class ParapetSectionViewModel : ObservableObject
         DesignCommand=new(FindProfiles,()=>design is not null);
         UseProfileCommand=new(()=>{if(SelectedProposal is { } proposal)Load(proposal.Section);},()=>SelectedProposal is not null);
         foreach (var (key, label, value) in new[] {
-            ("b","Larghezza b [mm]","40"),("h","Altezza sezione h [mm]","40"),("t","Spessore t [mm]","4"),
+            ("d","Diametro esterno D [mm]","48.3"),("b","Larghezza b [mm]","40"),("h","Altezza sezione h [mm]","40"),("t","Spessore t [mm]","4"),
             ("A","Area A [cm²]","12"),("Iy","Inerzia Iy [cm⁴]","110"),("Iz","Inerzia Iz [cm⁴]","110"),
             ("Wy","Modulo Wel,y [cm³]","27.5"),("Wz","Modulo Wel,z [cm³]","27.5"),("AvY","Area taglio asse y [cm²]","5"),("AvZ","Area taglio asse z [cm²]","5") })
             fields[key] = new(label, value, Notify);
     }
     private void Notify() { if (!loading) { Changed(nameof(Preview));Changed(nameof(RadiusNote));Changed(nameof(Properties)); changed(); } }
-    public IReadOnlyList<ParapetChoice> Families { get; } = [new("SHS","Scatolare quadrato"),new("RHS","Scatolare rettangolare"),new("FLAT","Piatto rettangolare pieno"),new("H","Ad H: HEA / HEB / HEM"),new("CUSTOM","Personalizzata: proprietà")];
+    public IReadOnlyList<ParapetChoice> Families { get; } = [new("SHS","SHS · quadrato cavo"),new("RHS","RHS · rettangolare cavo"),new("CHS","CHS · circolare cavo"),new("FLAT","Piatto rettangolare pieno"),new("H","Ad H: HEA / HEB / HEM"),new("CUSTOM","Personalizzata: proprietà")];
     public string Family { get => family; set { if (Set(ref family,value)) { Changed(nameof(VisibleFields)); Changed(nameof(IsH)); Changed(nameof(IsCustom)); Changed(nameof(IsFlat)); Changed(nameof(NeedsRestraint)); Changed(nameof(RadiusNote)); Notify(); } } }
     public string[] Profiles { get; } = ProfileCatalog.All.Where(p => p.Family.StartsWith("HE",StringComparison.Ordinal)).Select(p=>p.Id).ToArray();
     public string ProfileId { get => profileId; set { if(Set(ref profileId,value)) Notify(); } }
@@ -46,7 +46,7 @@ public sealed class ParapetSectionViewModel : ObservableObject
     public bool Effective { get => effective; set { if(Set(ref effective,value)) Notify(); } }
     public bool Restrained { get => restrained; set { if(Set(ref restrained,value)) Notify(); } }
     public IReadOnlyList<ParapetField> VisibleFields => (Family switch {
-        "SHS" => new[]{"h","t"}, "RHS" => ["b","h","t"], "FLAT" => ["b","h"], "CUSTOM" => ["A","Iy","Iz","Wy","Wz","AvY","AvZ"], _ => []
+        "SHS" => new[]{"h","t"}, "CHS" => ["d","t"], "RHS" => ["b","h","t"], "FLAT" => ["b","h"], "CUSTOM" => ["A","Iy","Iz","Wy","Wz","AvY","AvZ"], _ => []
     }).Select(k=>fields[k]).ToArray();
     public SectionInput? Preview { get { try { return Build(); } catch(ArgumentException) { return null; } } }
     /// <summary>Proprietà geometriche in cm³ e cm⁴, identiche a quelle usate dal core. fy non influisce su I e Wel.</summary>
@@ -67,6 +67,7 @@ public sealed class ParapetSectionViewModel : ObservableObject
             SectionClass=int.TryParse(SectionClass,out int c)?c:0, EffectiveProperties=Effective, LaterallyRestrained=Restrained };
         double N(string k) => fields[k].Number();
         if (Family is "RHS" or "SHS") s = s with { B=Family=="SHS"?N("h"):N("b"), H=N("h"), T=N("t"), Radius=ParapetSections.CornerRadius(N("t")) };
+        if (Family=="CHS") s=s with {Diameter=N("d"),B=N("d"),H=N("d"),T=N("t"),Radius=N("d")/2};
         if (IsFlat) s=s with {B=N("b"),H=N("h"),T=Math.Min(N("b"),N("h")),Radius=0};
         if (IsCustom) s=s with { Area=N("A")*100,Iy=N("Iy")*10000,Iz=N("Iz")*10000,Wy=N("Wy")*1000,Wz=N("Wz")*1000,AvY=N("AvY")*100,AvZ=N("AvZ")*100 };
         return s;
@@ -103,7 +104,7 @@ public sealed class ParapetSectionViewModel : ObservableObject
         try {
             Family=s.Family; ProfileId=s.ProfileId; Axis=s.Axis; Name=s.Name; SectionClass=s.SectionClass.ToString(CultureInfo.InvariantCulture);
             Effective=s.EffectiveProperties; Restrained=s.LaterallyRestrained;
-            foreach(var (k,v) in new[]{("b",s.B),("h",s.H),("t",s.T),("A",s.Area/100),("Iy",s.Iy/10000),("Iz",s.Iz/10000),("Wy",s.Wy/1000),("Wz",s.Wz/1000),("AvY",s.AvY/100),("AvZ",s.AvZ/100)})
+            foreach(var (k,v) in new[]{("d",s.Diameter),("b",s.B),("h",s.H),("t",s.T),("A",s.Area/100),("Iy",s.Iy/10000),("Iz",s.Iz/10000),("Wy",s.Wy/1000),("Wz",s.Wz/1000),("AvY",s.AvY/100),("AvZ",s.AvZ/100)})
                 fields[k].Text=v.ToString("G12",CultureInfo.InvariantCulture);
         } finally { loading=false; }
         Notify();
