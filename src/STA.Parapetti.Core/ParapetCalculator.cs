@@ -31,16 +31,15 @@ public static class ParapetCalculator
         {
             "Verifiche locali delle sezioni per flessione e taglio nel piano principale scelto. Spinta orizzontale applicata al bordo superiore.",
             "Ancoraggi, piastre, saldature, tamponamenti, torsione e carichi diversi da Hk richiedono verifiche separate.",
-            p.HandrailEnabled ? "Mancorrente prismatico, appoggi ideali indeformabili e rotazioni libere; interazione deformativa con i montanti non modellata." :
+            p.HandrailEnabled ? "Mancorrente prismatico su appoggi ideali a traslazione impedita e rotazione libera; modello del mancorrente separato da quello dei montanti." :
                 "Mancorrente disattivato: forza sul montante determinata mediante larghezza tributaria pari all'interasse.",
-            p.CheckTopDeflection ? "Deformazione: spostamento della sommità dei montanti sotto Hk caratteristico; limite scelto dal progettista. Non comprende la freccia relativa del mancorrente." :
-                "Verifica della deformazione in sommità non richiesta.",
             "fy è il valore caratteristico effettivo per prodotto e spessore; verificarlo nel certificato del materiale."
         };
+        if(p.CheckTopDeflection)notes.Add("Deformazione: spostamento della sommità dei montanti sotto Hk caratteristico; limite scelto dal progettista. Non comprende la freccia relativa del mancorrente.");
         foreach (var (s, label) in new[] { (post, "Montante"), (rail, "Mancorrente") })
         {
             if (s is null) continue;
-            if (!s.LocalValid) notes.Add(label + ": classe 4 non verificabile con proprietà lorde; servono proprietà efficaci in modalità personalizzata.");
+            if (!s.LocalValid) notes.Add(label + ": sezione fuori dai limiti geometrici locali; servono verifiche specifiche o proprietà efficaci in modalità personalizzata.");
             if (!s.StabilityValid) notes.Add(label + ": verifica di stabilità flesso-torsionale da completare; non è stato dichiarato un ritegno efficace.");
         }
         return new(post, rail, checks, railCheck, beam, notes.ToArray());
@@ -48,7 +47,7 @@ public static class ParapetCalculator
 
     /// <summary>Resistenza elastica Wel·fy/γM0 e taglio Av·fy/(√3·γM0).
     /// Oltre metà resistenza a taglio si riduce cautelativamente l'intera resistenza flessionale con 1−ρ.</summary>
-    private static MemberCheck Check(string name, double v, double m, SectionProperties s, ParapetProject p, double? delta)
+    internal static MemberCheck Check(string name, double v, double m, SectionProperties s, ParapetProject p, double? delta)
     {
         double vr = s.Av * p.Fy / (Math.Sqrt(3) * p.GammaM) / 1000, ratio = v / vr;
         double rho = ratio <= .5 ? 0 : Math.Min(1, Math.Pow(2 * ratio - 1, 2));

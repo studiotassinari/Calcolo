@@ -4,6 +4,11 @@ namespace STA.Parapetti.Core;
 /// <summary>Sezioni cave con raccordi concentrici, H da sagomario e proprietà manuali; calcolo elastico, senza riserva plastica.</summary>
 public static class ParapetSections
 {
+    /// <summary>Raggio nominale esterno per scatolari formati a freddo, EN 10219-2:2019 A.3.
+    /// Il valore del vecchio JSON è conservato per compatibilità, ma le nuove verifiche usano sempre questo raggio.</summary>
+    public static double CornerRadius(double t)
+    { Positive(t, "Spessore"); return (t <= 6 ? 2 : t <= 10 ? 2.5 : 3) * t; }
+
     public static void Positive(double v, string name)
     { if (!double.IsFinite(v) || v <= 0) throw new ArgumentException($"{name}: inserire un numero positivo finito."); }
 
@@ -23,7 +28,7 @@ public static class ParapetSections
         double eps = Math.Sqrt(235 / fy);
         if (s.Family is "RHS" or "SHS")
         {
-            double b = s.Family == "SHS" ? s.H : s.B, h = s.H, t = s.T, r = s.Radius;
+            double b = s.Family == "SHS" ? s.H : s.B, h = s.H, t = s.T, r = CornerRadius(s.T);
             Positive(b, "b"); Positive(h, "h"); Positive(t, "t");
             if (2 * t >= Math.Min(b, h) || !double.IsFinite(r) || r < t || 2 * r >= Math.Min(b, h))
                 throw new ArgumentException("Scatolare: occorrono 2t < min(b,h) e t ≤ r < min(b,h)/2.");
@@ -37,7 +42,20 @@ public static class ParapetSections
             local = flange / t <= 42 * eps && web / t <= 124 * eps;
             stability = true;
             name = $"{s.Family} {h:g} × {b:g} × {t:g} (r={r:g} mm)";
-            note = "Geometria ideale con raccordi; riscontrare dimensioni, spessore e raggio con il prodotto. Verifica elastica, limite di classe 3.";
+            note = "Scatolare formato a freddo: raggio esterno nominale automatico secondo EN 10219-2:2019 A.3. Riscontrare il prodotto. Verifica elastica, limite di classe 3.";
+        }
+        else if (s.Family == "FLAT")
+        {
+            double b=s.B,h=s.H; Positive(b,"Larghezza piatto");Positive(h,"Altezza piatto");
+            a=b*h;iy=b*Math.Pow(h,3)/12;iz=h*Math.Pow(b,3)/12;wy=2*iy/h;wz=2*iz/b;
+            // Per il rettangolo pieno si limita la tensione tangenziale massima elastica: tau_max = 1.5 V/A.
+            avy=avz=2*a/3;
+            // Limite geometrico cautelativo, senza attribuire una classe normativa a una piastra molto snella.
+            local=Math.Max(b,h)/Math.Min(b,h)<=14*eps;
+            double selected=s.Axis=="y"?iy:iz;
+            stability=selected<=Math.Min(iy,iz)*(1+1e-12)||s.LaterallyRestrained;
+            name=$"PIATTO {Math.Max(b,h):g} × {Math.Min(b,h):g} (b={b:g}, h={h:g} mm)";
+            note="Rettangolo pieno: A=b·h, Iy=b·h³/12, Iz=h·b³/12; Av=2A/3 per il taglio elastico. Limite geometrico cautelativo lato maggiore/spessore ≤ 14ε. In flessione sull'asse forte occorre dichiarare un ritegno efficace contro l'instabilità flesso-torsionale.";
         }
         else if (s.Family == "H")
         {

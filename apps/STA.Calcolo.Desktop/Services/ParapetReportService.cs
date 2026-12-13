@@ -37,8 +37,8 @@ public sealed class ParapetReportService : IParapetReportService
 
     public byte[] Word(ParapetProject input,ParapetResult result)
     {
-        var scheme=Render(new ParapetDrawing {Project=input,Result=result},900,270);
-        var diagram=Render(new ParapetDrawing {Project=input,Result=result,Diagram=true},900,250);
+        var scheme=Render(new ParapetDrawing {Project=input,Result=result},900,350);
+        var diagram=Render(new ParapetDrawing {Project=input,Result=result,Diagram=true},900,320);
         var post=Render(new ParapetSectionDrawing {Section=input.Post},420,240);
         byte[]? rail=input.HandrailEnabled?Render(new ParapetSectionDrawing {Section=input.Handrail},420,240):null;
         return ParapetTemplateWriter.Write(input,ParapetReportBuilder.Build(input,result,scheme,diagram,post,rail));

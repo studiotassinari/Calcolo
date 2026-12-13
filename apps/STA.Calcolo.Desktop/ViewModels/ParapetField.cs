@@ -6,6 +6,8 @@ namespace STA.Calcolo.Desktop.ViewModels;
 public sealed class ParapetField(string label, string value, Action changed) : ObservableObject
 {
     private string text = value;
+    private bool isEditable=true;
+    public bool IsEditable {get=>isEditable;set=>Set(ref isEditable,value);}
     public string Label { get; } = label;
     public string Text { get => text; set { if (Set(ref text, value)) changed(); } }
     public double Number()

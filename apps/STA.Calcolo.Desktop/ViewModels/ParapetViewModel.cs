@@ -5,13 +5,13 @@ using STA.Calcolo.Desktop.Services;
 using STA.Parapetti.Core;
 namespace STA.Calcolo.Desktop.ViewModels;
 
-/// <summary>Modulo parapetti MVVM: risultati invalidati alla modifica, salvataggio dei dati e relazione unica dei componenti attivi.</summary>
+/// <summary>Modulo parapetti MVVM: ricalcolo immediato alla modifica, salvataggio dei dati e relazione unica dei componenti attivi.</summary>
 public sealed class ParapetViewModel : ObservableObject
 {
     public const string ModuleId="parapetti";
     private readonly IFileService files;
     private readonly IParapetReportService reports;
-    private bool loading, handrailEnabled=true, checkDeflection, patterns=true;
+    private bool loading, syncingSpans, equalSpans=true, handrailEnabled=true, checkDeflection, patterns=true;
     private string supportCount="2", title="Parapetto in acciaio", status="", loadPreset="3";
     private ParapetResult? result; private ParapetProject? calculated;
     public ParapetViewModel(IFileService files,IParapetReportService? reports=null)
@@ -21,7 +21,7 @@ public sealed class ParapetViewModel : ObservableObject
         Height=new("Altezza parapetto h [m]","1,10",Invalidate); Spacing=new("Interasse tributario i [m]","1,20",Invalidate);
         Hk=new("Hk caratteristico [kN/m]","3",Invalidate); GammaQ=new("Coefficiente γQ","1,50",Invalidate); GammaM=new("Coefficiente γM0","1,05",Invalidate);
         Fy=new("fy effettivo [MPa]","275",Invalidate); E=new("Modulo E [MPa]","210000",Invalidate); Limit=new("Limite δ sommità [mm]","10",Invalidate);
-        Post=new(Invalidate); Handrail=new(Invalidate);
+        Post=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Post,same)); Handrail=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Handrail,same));
         OpenCommand=new(()=>Run(Open)); SaveCommand=new(()=>Run(Save)); CalculateCommand=new(()=>Run(Calculate));
         WordCommand=new(()=>Run(Word),()=>Result is not null);
         Load(new());
@@ -39,34 +39,47 @@ public sealed class ParapetViewModel : ObservableObject
     public bool PostOnly=>!HandrailEnabled;
     public bool CheckDeflection {get=>checkDeflection;set {if(Set(ref checkDeflection,value))Invalidate();}}
     public bool Patterns {get=>patterns;set {if(Set(ref patterns,value))Invalidate();}}
+    public bool EqualSpans {get=>equalSpans;set{if(Set(ref equalSpans,value)){SynchronizeSpans();Invalidate();}}}
     public string SupportCount {get=>supportCount;set {if(Set(ref supportCount,value)){ResizeSpans();Invalidate();}}}
     public string[] Presets {get;}=["1","2","3","Personalizzato"];
     public string LoadPreset {get=>loadPreset;set {if(Set(ref loadPreset,value)){if(value!="Personalizzato") Hk.Text=value;}}}
     public string Status {get=>status;private set=>Set(ref status,value);}
     public ParapetResult? Result {get=>result;private set {Set(ref result,value);Changed(nameof(Rows));Changed(nameof(Notes));Changed(nameof(Outcome));WordCommand?.Refresh();}}
     public string Notes=>Result is null?"":string.Join(Environment.NewLine,Result.Notes);
-    public string Outcome=>Result is null?"Calcolo da eseguire":Result.Passed?"Verifiche elencate soddisfatte":"Verifiche non soddisfatte o da completare";
-    public IReadOnlyList<ParapetResultRow> Rows=>Result is null?[]:Result.Posts.Concat(Result.Handrail is null?[]:[Result.Handrail]).Select(r=>new ParapetResultRow(r)).ToArray();
+    public string Outcome=>Result is null?"Completare i dati di calcolo":Result.Passed?"Verifiche elencate soddisfatte":"Verifiche non soddisfatte o da completare";
+    public IReadOnlyList<ParapetResultRow> Rows=>Result is null||calculated is null?[]:
+        Result.Posts.Select(r=>new ParapetResultRow(r,calculated.Height,calculated.GammaQ,true))
+        .Concat(Result.Handrail is null?[]:[new ParapetResultRow(Result.Handrail,calculated.Height,calculated.GammaQ,false)]).ToArray();
     public ParapetProject? Preview {get {try{return Build();}catch(ArgumentException){return null;}}}
     private void Invalidate()
     {
         if(loading)return;
         loadPreset=new[]{"1","2","3"}.Contains(Hk.Text)?Hk.Text:"Personalizzato";Changed(nameof(LoadPreset));
-        Result=null;calculated=null;Status="Dati modificati: premere Calcola.";Changed(nameof(Preview));
+        Result=null;calculated=null;Post.ClearProposals();Handrail.ClearProposals();
+        Run(Calculate);Changed(nameof(Preview));
     }
     private void ResizeSpans()
     {
         if(!int.TryParse(SupportCount,out int n)||n is <2 or >20)return;
         while(Spans.Count>n-1)Spans.RemoveAt(Spans.Count-1);
-        while(Spans.Count<n-1)Spans.Add(new($"Luce L{Spans.Count+1} [m]",Spans.LastOrDefault()?.Text??"1,20",Invalidate));
+        while(Spans.Count<n-1)Spans.Add(new($"Luce L{Spans.Count+1} [m]",Spans.LastOrDefault()?.Text??"1,20",SpanChanged));
+        SynchronizeSpans();
         Changed(nameof(Scheme));
+    }
+    private void SpanChanged(){if(loading||syncingSpans)return;SynchronizeSpans();Invalidate();}
+    /// <summary>Solo L1 resta editabile nel modo uniforme; una digitazione incompleta si propaga senza conservare risultati vecchi.</summary>
+    private void SynchronizeSpans()
+    {
+        if(syncingSpans)return;syncingSpans=true;
+        try{for(int i=0;i<Spans.Count;i++){Spans[i].IsEditable=!EqualSpans||i==0;if(EqualSpans&&!loading&&i>0)Spans[i].Text=Spans[0].Text;}}
+        finally{syncingSpans=false;}
     }
     public string Scheme=>int.TryParse(SupportCount,out int n)&&n>=2?$"{n} appoggi, {n-1} campate; "+(n==2?"trave appoggiata":"trave continua"):"Numero appoggi non valido";
     public ParapetProject Build()
     {
         if(HandrailEnabled&&(!int.TryParse(SupportCount,out int n)||n is <2 or >20||Spans.Count!=n-1))throw new ArgumentException("Numero appoggi: inserire un intero da 2 a 20.");
         return new(){Title=Title,JobCode=Job.Text,ProjectName=ProjectName.Text,Client=Client.Text,DocumentCode=DocumentCode.Text,Height=Height.Number(),Spacing=HandrailEnabled?OptionalNumber(Spacing,1.2):Spacing.Number(),Hk=Hk.Number(),GammaQ=GammaQ.Number(),GammaM=GammaM.Number(),
-            Fy=Fy.Number(),E=E.Number(),HandrailEnabled=HandrailEnabled,PatternLoading=Patterns,Spans=Spans.Select(f=>HandrailEnabled?f.Number():OptionalNumber(f,1.2)).ToArray(),
+            Fy=Fy.Number(),E=E.Number(),HandrailEnabled=HandrailEnabled,PatternLoading=Patterns,EqualSpans=EqualSpans,Spans=Spans.Select(f=>HandrailEnabled?f.Number():OptionalNumber(f,1.2)).ToArray(),
             CheckTopDeflection=CheckDeflection,DeflectionLimit=CheckDeflection?Limit.Number():OptionalNumber(Limit,10),Post=Post.Build(),Handrail=HandrailEnabled?Handrail.Build():OptionalSection(Handrail)};
     }
     // Le opzioni inattive non impediscono il calcolo, ma i loro valori validi restano nel progetto.
@@ -77,7 +90,7 @@ public sealed class ParapetViewModel : ObservableObject
         loading=true;
         try {
             Job.Text=p.JobCode;ProjectName.Text=p.ProjectName;Client.Text=p.Client;DocumentCode.Text=p.DocumentCode;
-            Title=p.Title;HandrailEnabled=p.HandrailEnabled;CheckDeflection=p.CheckTopDeflection;Patterns=p.PatternLoading;
+            Title=p.Title;HandrailEnabled=p.HandrailEnabled;CheckDeflection=p.CheckTopDeflection;Patterns=p.PatternLoading;EqualSpans=p.EqualSpans&&p.Spans.Distinct().Count()<=1;
             foreach(var (f,v) in new[]{(Height,p.Height),(Spacing,p.Spacing),(Hk,p.Hk),(GammaQ,p.GammaQ),(GammaM,p.GammaM),(Fy,p.Fy),(E,p.E),(Limit,p.DeflectionLimit)})
                 f.Text=v.ToString("G12",CultureInfo.InvariantCulture);
             LoadPreset=new[]{1d,2d,3d}.Contains(p.Hk)?p.Hk.ToString(CultureInfo.InvariantCulture):"Personalizzato";
@@ -85,12 +98,20 @@ public sealed class ParapetViewModel : ObservableObject
             for(int i=0;i<p.Spans.Length;i++)Spans[i].Text=p.Spans[i].ToString("G12",CultureInfo.InvariantCulture);
             Post.Load(p.Post);Handrail.Load(p.Handrail);
         }finally{loading=false;}
-        Changed(nameof(Preview));Calculate();
+        SynchronizeSpans();Post.ClearProposals();Handrail.ClearProposals();Changed(nameof(Preview));Calculate();
     }
     private void Calculate(){var p=Build();var r=ParapetCalculator.Calculate(p);calculated=p;Result=r;Status=Outcome;}
     private void Save(){var json=ParapetFiles.Write(Build());var path=files.Save("Progetto parapetti|*.json","parapetto.json");if(path is null)return;files.Write(path,json);Status="Progetto salvato.";}
     private void Open(){var path=files.Open("Progetto parapetti|*.json");if(path is not null)Load(ParapetFiles.Read(files.Read(path)));}
-    private void Word(){if(calculated is null||Result is null)return;var path=files.Save("Relazione Word unica|*.docx","parapetto-mancorrente.docx");if(path is null)return;files.WriteBytes(path,reports.Word(calculated,Result));Status="Relazione Word unica creata, con formule native e figure.";}
+    private void Word()
+    {
+        if(calculated is null||Result is null)return;
+        var path=files.Save("Relazione Word unica|*.docx","parapetto-mancorrente.docx");if(path is null)return;
+        files.WriteBytes(path,reports.Word(calculated,Result));
+        try{files.OpenDocument(path);Status="Relazione Word creata e aperta nell'app predefinita.";}
+        catch(Exception ex)when(ex is System.ComponentModel.Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {Status=$"Relazione salvata in {path}. Apertura automatica non riuscita: {ex.Message}";}
+    }
     private void Run(Action action)
     {
         try{action();}catch(Exception ex)when(ex is ArgumentException or FormatException or InvalidOperationException or System.Text.Json.JsonException or System.IO.IOException or UnauthorizedAccessException)
@@ -98,12 +119,15 @@ public sealed class ParapetViewModel : ObservableObject
     }
 }
 /// <summary>Righe leggibili, senza lasciare valori di deformazione quando la verifica è disattivata.</summary>
-public sealed class ParapetResultRow(MemberCheck r)
+public sealed class ParapetResultRow(MemberCheck r,double height,double gammaQ,bool post)
 {
     private static string N(double n)=>double.IsFinite(n)?n.ToString("0.###",CultureInfo.GetCultureInfo("it-IT")):"∞";
+    public string Height=>post?N(height):"—";
+    public string TopForceK=>post?N(r.VEd/gammaQ):"—";
+    public string TopForceEd=>post?N(r.VEd):"—";
     public string Member=>r.Name; public string V=>N(r.VEd);public string M=>N(r.MEd);public string VRd=>N(r.VRd);public string MRd=>N(r.MRd);
-    public string EtaV=>N(r.ShearRatio);public string EtaM=>N(r.BendingRatio);
-    public string Delta=>r.Deflection is double d?N(d):"Non richiesta";
-    public string EtaDelta=>r.DeflectionRatio is double d?N(d):"—";
+    public string SafetyM=>N(r.BendingSafetyFactor);public string SafetyV=>N(r.ShearSafetyFactor);
+    public string Delta=>r.Deflection is double d?N(d):"—";
+    public string SafetyDelta=>r.DeflectionSafetyFactor is double d?N(d):"—";
     public string Outcome=>!r.Applicable?"Da completare":r.Passed?"Soddisfatta":"Non soddisfatta";
 }
