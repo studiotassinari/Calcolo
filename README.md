@@ -8,6 +8,8 @@ Scaricare il setup dalla [release più recente](https://github.com/studiotassina
 
 ## Avvio per sviluppatori
 
+La versione **1.12.0** aggiunge **Parapetti in acciaio**: profili indipendenti per montanti e mancorrente, carico selezionabile, trave continua da 2 a 20 appoggi, deformazione facoltativa e relazione Word unica sul template TA con figure e formule native. [Guida](docs/PARAPETTI.md).
+
 La versione **1.11.0** aggiunge **Convertitore tabelle per RTF/DOCX**, utility per allegati alle relazioni di calcolo: tabelle in testo Courier New 5,5, copertina, sommario Word aggiornato, rimozione facoltativa delle figure e piè di pagina uniforme. Una sola schermata per origine, destinazione e opzioni. Il motore è incluso nel setup e lavora senza aprire Word. [Guida](docs/CONVERTITORE-TABELLE.md).
 
 Prerequisiti: SDK .NET 10; Windows per WPF. Node.js 24 serve ai test del prototipo e ai controlli di architettura.

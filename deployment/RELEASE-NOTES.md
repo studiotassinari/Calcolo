@@ -1,19 +1,15 @@
-TA-Calcolo 1.11.0 aggiunge **Convertitore tabelle per RTF/DOCX**, utility per allegati alle relazioni di calcolo.
+TA-Calcolo 1.12.0 aggiunge il modulo **Parapetti in acciaio**.
 
-- Nuova scheda nella home e schermata unica: file originale in alto, destinazione DOCX subito sotto, inizialmente nella stessa cartella.
-- Tabelle trasformate in testo Courier New 5,5 con separatore `|` e colonne a larghezza fissa. Righe di trattini sopra e sotto l'intera intestazione e in fondo alla tabella, senza bordi grafici o riempimenti. Corretta la compressione degli spazi ereditata da alcuni documenti. Controllo della conservazione del testo delle celle.
-- Copertina attiva per impostazione iniziale, con titolo richiesto, sottotitolo modificabile e anteprima. I documenti normalmente iniziano dal capitolo 1. Eventuali copertine esistenti possono essere conservate o sostituite.
-- Sommario Word dopo la copertina: livelli selezionabili, aggiornamento dei numeri di pagina durante la conversione e rigenerazione del sommario esistente senza duplicati.
-- Rimozione delle figure e descrizioni attiva inizialmente, comprese le etichette note rimaste senza figura. Conservazione dei titoli tecnici come “Geometria delle campate”.
-- Piè di pagina con tre caselle editabili e anteprima; campi pagina, totale pagine e nome file; stesso contenuto su pagine pari, dispari e prima pagina.
-- Titoli di livello 1 su nuova pagina. Avanzamento, annullamento, conferma di sostituzione del risultato e protezione dell'originale.
+- Scelta di Hk (1, 2, 3 kN/m o personalizzato), coefficienti parziali e materiale.
+- Montanti e mancorrente con sezioni indipendenti: scatolari quadrati/rettangolari con raggio esterno, HEA/HEB/HEM e proprietà personalizzate; scelta dell'asse di flessione.
+- Mancorrente attivabile, da 2 a 20 appoggi e campate anche diseguali. Calcolo della trave continua, inviluppo delle disposizioni di carico e reazioni sui singoli montanti.
+- Verifiche elastiche di flessione e taglio, con interazione cautelativa. Controllo dell'applicabilità locale e segnalazione della stabilità da completare per H/sezioni manuali senza ritegno dichiarato.
+- Verifica della deformazione in sommità facoltativa e **disattivata di default**; limite impostabile dal progettista.
+- **Relazione Word unica per parapetto e mancorrente attivo**, sul template TA v-20261112 fornito: frontespizio, sommario Word aggiornabile, stili, intestazione e piè di pagina, schemi e sezioni, formule native modificabili, dati e risultati. I controlli disattivati non producono esiti.
+- Salvataggio/apertura del progetto JSON e invalidazione dei risultati dopo la modifica dei dati.
 
-## Motore incluso
+Il modello assume appoggi ideali indeformabili del mancorrente, senza accoppiamento deformativo con i montanti. Gli esiti riguardano le verifiche di sezione elencate; ancoraggi, piastre, saldature, tamponamenti e torsione richiedono verifiche separate. Le sezioni automatiche di classe 4 richiedono proprietà efficaci in modalità manuale.
 
-Il setup e il pacchetto di aggiornamento contengono il motore LibreOffice privato: Microsoft Word non viene avviato e non servono download durante la conversione. Alla prima lettura viene preparata una cache locale di circa 1,5 GB. Il motore usa un profilo separato e disabilita macro e aggiornamento di collegamenti esterni. Il pacchetto resta compatibile con l'aggiornatore delle versioni precedenti.
+Verifiche: casi analitici, equilibrio, continuità, confronto degli inviluppi con enumerazione delle disposizioni su campate diseguali, JSON, collaudo WPF e formule OMML. Le relazioni di prova sono state rese e controllate visivamente.
 
-## Verifiche
-
-Test della struttura OOXML, conservazione delle celle, didascalie residue, stili di livello 1, copertine esistenti e sommari annidati. Verifica delle coordinate dei separatori nel PDF generato dal DOCX definitivo, del carattere Courier New 5,5 e delle tre righe di trattini, sia da DOCX sia da RTF. Collaudo WPF di opzioni, anteprime, percorsi e annullamento. Conversioni reali RTF e DOCX, mantenimento/rimozione delle figure e conversione ripetuta senza pagine vuote aggiunte. Verifiche degli altri moduli e del setup eseguite dal processo di release.
-
-Il sommario rimane aggiornabile in Word dopo successive modifiche. Documenti con oggetti ancorati o impaginazioni particolari possono presentare differenze di resa tra LibreOffice e Word: controllare il risultato finale. Descrizioni libere senza stile Didascalia/Caption e senza etichetta riconoscibile possono richiedere revisione manuale.
+Il setup e il pacchetto di aggiornamento mantengono il motore documentale privato introdotto nella versione precedente.
