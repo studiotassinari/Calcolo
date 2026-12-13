@@ -48,15 +48,15 @@ public static class ParapetReportBuilder
         Section("Montante",r.PostSection,postFigure);
         if(r.HandrailSection is not null)Section("Mancorrente",r.HandrailSection,railFigure!);
         b.Add(new ChapterHeading(2,"Formule delle verifiche"));
-        b.Add(new ChapterFormula(@"V_{Ed,i} = γ_{Q} F_{k,i} ; M_{Ed,i} = V_{Ed,i} h","Fk,i è il massimo valore assoluto della reazione caratteristica, oppure Hk·i senza mancorrente. Il momento massimo del montante è all'incastro."));
+        b.Add(new ChapterFormula(@"M_{Ed,i} = γ_{Q} F_{k,i} h ; V_{Ed,i} = γ_{Q} F_{k,i}","Fk,i è il massimo valore assoluto della reazione caratteristica, oppure Hk·i senza mancorrente. Il momento massimo del montante è all'incastro."));
         b.Add(new ChapterFormula(@"M_{Rd,0} = \frac{W_{el} f_{y}}{γ_{M0}} ; V_{Rd} = \frac{A_{v} f_{y}}{\sqrt{3} γ_{M0}}",
             "Verifica elastica anche per le classi 1 e 2. Unità interne N e mm; risultati in kN e kNm. Per sezioni di classe 4 occorrono proprietà efficaci."));
         b.Add(new ChapterFormula(@"ρ = max(0,2 \frac{V_{Ed}}{V_{Rd}}-1)^{2} ; M_{Rd} = (1-min(1,ρ)) M_{Rd,0}",
             "Per VEd ≤ 0,5 VRd non si riduce la resistenza a flessione. Oltre tale valore si riduce cautelativamente l'intera resistenza flessionale. I massimi di momento e taglio sono combinati cautelativamente anche se non concomitanti."));
-        b.Add(new ChapterFormula(@"η_{M} = \frac{M_{Ed}}{M_{Rd}} ≤ 1 ; η_{V} = \frac{V_{Ed}}{V_{Rd}} ≤ 1"));
+        b.Add(new ChapterFormula(@"C.S._{m} = \frac{M_{Rd}}{M_{Ed}} ≥ 1 ; C.S._{v} = \frac{V_{Rd}}{V_{Ed}} ≥ 1"));
         if(p.CheckTopDeflection)
         {
-            b.Add(new ChapterFormula(@"δ_{i} = \frac{F_{k,i} h^{3}}{3 E I} ; η_{δ} = \frac{δ_{i}}{δ_{amm}} ≤ 1",
+            b.Add(new ChapterFormula(@"δ_{i} = \frac{F_{k,i} h^{3}}{3 E I} ; C.S._{δ} = \frac{δ_{amm}}{δ_{i}} ≥ 1",
                 $"Limite scelto dal progettista: δamm = {N(p.DeflectionLimit)} mm. Spostamento dei montanti, senza freccia relativa del mancorrente."));
         }
         b.Add(new ChapterFigure(diagram,"Momento del montante più sollecitato e, se attivo, diagramma del mancorrente nel caso uniforme. I valori tabellati sono quelli di inviluppo."));
@@ -64,8 +64,8 @@ public static class ParapetReportBuilder
         b.Add(new ChapterTable("Altezza e forza in testa ai montanti",["Montante","h [m]","Fk testa [kN]","FEd testa [kN]"],
             r.Posts.Select(c=>new[]{c.Name,N(p.Height),N(c.VEd/p.GammaQ),N(c.VEd)}).ToArray(),[1.4,1,1,1]));
         Results(r.Posts);
-        if(p.CheckTopDeflection)b.Add(new ChapterTable("Deformazione della sommità sotto Hk",["Montante","δ [mm]","δlim [mm]","Utilizzo"],
-            r.Posts.Select(c=>new[]{c.Name,N(c.Deflection!.Value),N(p.DeflectionLimit),N(c.DeflectionRatio!.Value)}).ToArray(),[1.4,1,1,1]));
+        if(p.CheckTopDeflection)b.Add(new ChapterTable("Deformazione della sommità sotto Hk",["Montante","δ [mm]","δlim [mm]","C.S."],
+            r.Posts.Select(c=>new[]{c.Name,N(c.Deflection!.Value),N(p.DeflectionLimit),N(c.DeflectionSafetyFactor!.Value)}).ToArray(),[1.4,1,1,1]));
         if(r.Handrail is not null)
         {
             b.Add(new ChapterHeading(2,"Risultati del mancorrente"));
@@ -86,10 +86,10 @@ public static class ParapetReportBuilder
         }
         void Results(MemberCheck[] rows)
         {
-            b.Add(new ChapterTable("Azioni e resistenze di progetto",["Elemento","VEd [kN]","VRd [kN]","MEd [kNm]","MRd [kNm]"],
-                rows.Select(c=>new[]{c.Name,N(c.VEd),N(c.VRd),N(c.MEd),N(c.MRd)}).ToArray(),[1.4,1,1,1,1]));
-            b.Add(new ChapterTable("Indici di utilizzo",["Elemento","ηV","ηM","Esito"],
-                rows.Select(c=>new[]{c.Name,N(c.ShearRatio),N(c.BendingRatio),!c.Applicable?"Da completare":c.Passed?"Soddisfatta":"Non soddisfatta"}).ToArray(),[1.4,1,1,1.4],1));
+            b.Add(new ChapterTable("Azioni e resistenze di progetto",["Elemento","MEd [kNm]","MRd [kNm]","VEd [kN]","VRd [kN]"],
+                rows.Select(c=>new[]{c.Name,N(c.MEd),N(c.MRd),N(c.VEd),N(c.VRd)}).ToArray(),[1.4,1,1,1,1]));
+            b.Add(new ChapterTable("Coefficienti di sicurezza (C.S. ≥ 1)",["Elemento","C.S.ₘ","C.S.ᵥ","Esito"],
+                rows.Select(c=>new[]{c.Name,N(c.BendingSafetyFactor),N(c.ShearSafetyFactor),!c.Applicable?"Da completare":c.Passed?"Soddisfatta":"Non soddisfatta"}).ToArray(),[1.4,1,1,1.4],1));
         }
     }
 }

@@ -20,6 +20,12 @@ internal static class ParapetSmoke
         public override void Write(string? message){if(message is not null)Errors.Add(message);}
         public override void WriteLine(string? message){if(message is not null)Errors.Add(message);}
     }
+    private static T? Find<T>(DependencyObject root) where T:DependencyObject
+    {
+        if(root is T target)return target;
+        for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var found=Find<T>(VisualTreeHelper.GetChild(root,i));if(found is not null)return found;}
+        return null;
+    }
     private sealed class RecordedCanvas:ParapetCanvas
     {
         public List<string> Texts {get;}=[];
@@ -39,15 +45,26 @@ internal static class ParapetSmoke
         {
             Check(vm.Result is not null&&!vm.CheckDeflection,"stato iniziale");
             Check(vm.Post.Family=="SHS"&&vm.Post.Field("h").Text=="40"&&vm.Handrail.Family=="FLAT"&&vm.Handrail.Field("b").Text=="40"&&vm.Handrail.Field("h").Text=="10"&&vm.Handrail.Axis=="z","sezioni indipendenti");
+            Check(vm.Post.Properties.Count==2&&vm.Handrail.Properties.Count==2,"proprietà geometriche mancanti");
+            Check(vm.Handrail.Properties[1].ElasticModulus=="2,667"&&vm.Handrail.Properties[1].Inertia=="5,333","unità cm³/cm⁴ errate");
             render(window,"parapetti-impostazioni",1450);
             Check(((CheckBox)window.FindName("DeflectionCheck")).IsChecked==false,"checkbox SLE");
             vm.SupportCount="3";Check(vm.Spans.Count==2&&vm.Result?.Posts.Length==3&&vm.WordCommand.CanExecute(null),"ricalcolo immediato appoggi");
+            Check(vm.EqualSpans&&vm.Spans[0].IsEditable&&!vm.Spans[1].IsEditable,"luci uguali iniziali");
+            render(window,"parapetti-luci-uguali",1450);
+            vm.Spans[0].Text="1,35";Check(vm.Spans.All(x=>x.Text=="1,35")&&vm.Result is not null,"sincronizzazione luci");
+            vm.Spans[0].Text="";Check(vm.Result is null&&!vm.WordCommand.CanExecute(null)&&vm.Spans[1].Text=="","L1 incompleta mantiene risultati");
+            vm.Spans[0].Text="1,2";vm.EqualSpans=false;Check(vm.Spans.All(x=>x.IsEditable),"luci indipendenti bloccate");
             vm.Spans[0].Text="1,1";vm.Spans[1].Text="1,4";vm.CalculateCommand.Execute(null);
             Check(vm.Result?.Posts.Length==3,"calcolo tre appoggi: "+vm.Status);
             vm.Handrail.Field("b").Text="50";Check(vm.Post.Field("h").Text=="40","sezioni collegate");
             Check(vm.Result?.HandrailSection?.Name.Contains("50")==true,"sezione non ricalcolata in tempo reale");
             vm.Handrail.Restrained=true;
             vm.Post.DesignCommand.Execute(null);Check(vm.Post.Proposals.Count>=3,"tre alternative montante");
+            window.UpdateLayout();var editor=Find<ParapetSectionView>(window)!;((FrameworkElement)editor.FindName("DesignPanel")).BringIntoView();
+            render(window,"parapetti-progetto-profili",1450);
+            Check(((DataGrid)editor.FindName("PropertiesGrid")).Columns.All(c=>c.ActualWidth>=75),"colonne proprietà illeggibili");
+            Check(((DataGrid)editor.FindName("ProposalsGrid")).Columns[0].ActualWidth>=300,"nome proposta troncato");
             var selected=vm.Post.Proposals[1];vm.Post.SelectedProposal=selected;vm.Post.UseProfileCommand.Execute(null);
             Check(vm.Post.Build()==selected.Section&&vm.Result!.Posts.All(c=>c.Passed),"applicazione proposta");
             vm.Handrail.DesignCommand.Execute(null);Check(vm.Handrail.Proposals.Count>=3,"tre alternative mancorrente");
@@ -61,10 +78,14 @@ internal static class ParapetSmoke
             files.NextSave="parapetti.json";vm.SaveCommand.Execute(null);Check(files.Content.ContainsKey(files.NextSave),"salvataggio");
             vm.Hk.Text="errato";vm.CalculateCommand.Execute(null);Check(vm.Result is null&&!vm.WordCommand.CanExecute(null),"numero errato mantiene risultati");
             files.NextOpen="parapetti.json";vm.OpenCommand.Execute(null);
-            Check(vm.Result is not null&&vm.Spans[1].Text=="1.4"&&vm.CheckDeflection,"riapertura");
+            Check(vm.Result is not null&&!vm.EqualSpans&&vm.Spans[1].IsEditable&&vm.Spans[1].Text=="1.4"&&vm.CheckDeflection,"riapertura");
             vm.CheckDeflection=false;vm.CalculateCommand.Execute(null);
             files.NextSave="parapetti.docx";vm.WordCommand.Execute(null);
             Check(files.Binary.ContainsKey(files.NextSave),"Word: "+vm.Status);
+            Check(files.OpenedDocuments.Last()==files.NextSave,"DOCX non aperto dopo il salvataggio");
+            int opened=files.OpenedDocuments.Count;files.FailDocumentOpen=true;files.NextSave="apertura-fallita.docx";vm.WordCommand.Execute(null);
+            Check(files.Binary.ContainsKey(files.NextSave)&&vm.Status.Contains("salvata")&&vm.Status.Contains("non riuscita"),"errore apertura perde il file o il messaggio");
+            files.FailDocumentOpen=false;files.NextSave=null;vm.WordCommand.Execute(null);Check(files.OpenedDocuments.Count==opened,"annullamento apre un documento");files.NextSave="parapetti.docx";vm.CalculateCommand.Execute(null);
             Directory.CreateDirectory("artifacts/reports");File.WriteAllBytes("artifacts/reports/parapetti-unica.docx",files.Binary[files.NextSave]);
             using(var zip=new ZipArchive(new MemoryStream(files.Binary[files.NextSave])))
             {
@@ -89,6 +110,15 @@ internal static class ParapetSmoke
             Check(canvas.Lines.Count(l=>Math.Abs(l.A.Y-53)<.01&&Math.Abs(l.B.Y-88)<.01)>20,"frecce distribuite assenti");
             var critical=new ParapetDrawing{Project=drawingProject,Result=drawingResult,CriticalPost=true};canvas=new RecordedCanvas();critical.Draw(canvas,new Size(420,350));
             Check(canvas.Texts.Any(t=>t.Contains("A2"))&&canvas.Texts.Any(t=>t.Contains("Fk =")&&t.Contains("kN"))&&canvas.Texts.Any(t=>t.Contains("MEd,max")),"montante critico errato");
+            var moment=new ParapetDrawing{Project=new ParapetProject(),Result=ParapetCalculator.Calculate(new()),Diagram=true};canvas=new RecordedCanvas();moment.Draw(canvas,new Size(900,320));
+            Check(canvas.Texts.Any(t=>t=="0.81")&&canvas.Texts.Any(t=>t.StartsWith("FEd=")),"momenti o forza non quotati nel diagramma");
+            foreach(var section in new[]{drawingProject.Post,drawingProject.Handrail})
+            {
+                var sectionDrawing=new ParapetSectionDrawing{Section=section};var dimensions=new RecordedCanvas();sectionDrawing.Draw(dimensions,new Size(420,260));
+                Check(dimensions.Texts.Any(t=>t.StartsWith("b="))&&dimensions.Texts.Any(t=>t.StartsWith("h=")),"quote b/h assenti");
+                File.WriteAllBytes("artifacts/parapetti-sezione-"+section.Family+".png",ParapetReportService.Render(sectionDrawing,420,260));
+            }
+            File.WriteAllBytes("artifacts/parapetti-diagrammi.png",ParapetReportService.Render(moment,900,320));
             File.WriteAllBytes("artifacts/parapetti-carico.png",ParapetReportService.Render(scheme,900,350));
             File.WriteAllBytes("artifacts/parapetti-montante-critico.png",ParapetReportService.Render(critical,420,350));
             Console.WriteLine("PASS WPF parapetti: campi, appoggi, sezioni, SLE, JSON, esportazioni uniche e binding");

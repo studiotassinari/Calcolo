@@ -23,6 +23,12 @@ internal static class ParapetReportChecks
             Check(xml.Descendants(m+"rad").Any(),"radice nativa mancante");
             Check(body.Contains("C26000")&&body.Contains("Committente di prova")&&!body.Contains("C24001"),"segnaposto frontespizio");
             Check(xml.Descendants(w+"instrText").Any(t=>t.Value.Contains("TOC")),"sommario Word mancante");
+            Check(!body.Contains("η")&&body.Contains("C.S.ₘ")&&body.Contains("C.S.ᵥ"),"etichette coefficienti di sicurezza");
+            foreach(var table in xml.Descendants(w+"tbl"))
+            {
+                string row=string.Concat(table.Descendants(w+"tr").First().Descendants(w+"t").Select(t=>t.Value));
+                if(row.Contains("MEd [kNm]")&&row.Contains("VEd [kN]"))Check(row.IndexOf("MEd",StringComparison.Ordinal)<row.IndexOf("VEd",StringComparison.Ordinal),"ordine momento/taglio");
+            }
             Check(body.Contains("Altezza e forza in testa ai montanti")&&body.Contains("Fk testa [kN]")&&body.Contains("h [m]"),"altezza e forze nei risultati");
             Check(body.Contains("Risultati del mancorrente")==rail,"capitolo mancorrente non coerente");
             Check(body.Contains("Deformazione della sommità sotto Hk")==deflection,"tabella SLE non coerente");

@@ -20,6 +20,7 @@ public sealed record ParapetProject
     public double E { get; init; } = 210000;
     public bool HandrailEnabled { get; init; } = true;
     public double[] Spans { get; init; } = [1.2];
+    public bool EqualSpans { get; init; } = true;
     public bool PatternLoading { get; init; } = true;
     public bool CheckTopDeflection { get; init; }
     public double DeflectionLimit { get; init; } = 10;
@@ -63,6 +64,10 @@ public sealed record SectionProperties(string Name, double Area, double Iy, doub
 public sealed record MemberCheck(string Name, double VEd, double MEd, double VRd, double MRd, double ShearRatio,
     double BendingRatio, double? Deflection, double? DeflectionRatio, bool Applicable)
 {
+    /// <summary>Coefficienti resistenza/azione: una verifica è soddisfatta per C.S. ≥ 1.</summary>
+    public double BendingSafetyFactor => MEd>0?MRd/MEd:MRd>0?double.PositiveInfinity:0;
+    public double ShearSafetyFactor => VEd>0?VRd/VEd:VRd>0?double.PositiveInfinity:0;
+    public double? DeflectionSafetyFactor => DeflectionRatio is null?null:DeflectionRatio>0?1/DeflectionRatio:double.PositiveInfinity;
     public bool Passed => Applicable && ShearRatio <= 1 && BendingRatio <= 1 && (DeflectionRatio is null or <= 1);
 }
 public sealed record ParapetResult(SectionProperties PostSection, SectionProperties? HandrailSection,
@@ -80,6 +85,9 @@ public static class ParapetFiles
     {
         var p = JsonSerializer.Deserialize<ParapetProject>(json, Options) ?? throw new ArgumentException("Progetto vuoto.");
         if (p.Module != "parapetti" || p.Version != 1) throw new ArgumentException("Formato o versione del progetto parapetti non riconosciuti.");
-        ParapetCalculator.Calculate(p); return p;
+        ParapetCalculator.Calculate(p);
+        // Le geometrie pregresse a luci diverse hanno precedenza sul nuovo valore iniziale dell'opzione.
+        if(p.EqualSpans&&p.Spans.Distinct().Count()>1)p=p with{EqualSpans=false};
+        return p;
     }
 }

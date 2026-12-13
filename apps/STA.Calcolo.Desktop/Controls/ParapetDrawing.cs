@@ -99,11 +99,14 @@ public sealed class ParapetDrawing : FrameworkElement
         DrawCriticalPost(dc,p,new Size(Result.Beam is null?w:Math.Max(350,w*.46),h));
         if(Result.Beam is not { } b)return;
         double start=Math.Max(390,w*.52),end=w-30,total=p.Spans.Sum()*1000,axis=(h+25)/2,scale=(h-125)/2/(Math.Max(b.Uniform.Spans.Max(s=>Math.Max(Math.Abs(s.M0),Math.Abs(s.Moment(s.Length)))),b.MaxMoment)*p.GammaQ+1);
-        Text(dc,"Mancorrente: momento con tutte le campate caricate",start,8,11);Line(dc,start,axis,end,axis);
-        double offset=0;
+        Text(dc,"Mancorrente · MEd [kNm]",start,8,12);Text(dc,"Tutte le campate caricate",start,28,11);Line(dc,start,axis,end,axis);
+        double offset=0;var labels=new List<(double X,double M)>();
         foreach(var s in b.Uniform.Spans)
         {
             double xs=start+(end-start)*offset/total;Line(dc,xs,axis-8,xs,axis+8);
+            labels.Add((offset,s.M0));
+            // Estremo analitico della parabola: il valore stampato non deriva dal campionamento grafico.
+            if(s.Q!=0){double xm=s.V0/s.Q;if(xm>0&&xm<s.Length)labels.Add((offset+xm,s.Moment(xm)));}
             for(int j=1;j<=60;j++)
             {
                 double a=s.Length*(j-1)/60,bb=s.Length*j/60;
@@ -111,6 +114,19 @@ public sealed class ParapetDrawing : FrameworkElement
                     start+(end-start)*(offset+bb)/total,axis+s.Moment(bb)*p.GammaQ*scale,Teal,2);
             }
             offset+=s.Length;
+        }
+        labels.Add((total,b.Uniform.Spans[^1].Moment(b.Uniform.Spans[^1].Length)));
+        IEnumerable<(double X,double M)> selected=labels;
+        if(p.Spans.Length>6)
+        {
+            selected=new[]{labels.First(),labels.MinBy(l=>l.M),labels.MaxBy(l=>l.M),labels.Last()}.Distinct();
+            Text(dc,"Etichette: estremi globali",start,46,10);
+        }
+        foreach(var point in selected)
+        {
+            double moment=point.M*p.GammaQ/1e6;if(Math.Abs(moment)<1e-8)moment=0;
+            double xx=start+(end-start)*point.X/total,yy=axis+point.M*p.GammaQ*scale;
+            Text(dc,$"{moment:0.###}",Math.Clamp(xx-14,start-8,end-30),yy+(moment<0?-20:8),11,Teal);
         }
         Line(dc,end,axis-8,end,axis+8);Text(dc,$"Inviluppo |MEd|max = {b.MaxMoment*p.GammaQ/1e6:0.###} kNm",start,h-30,12);
     }
@@ -132,8 +148,8 @@ public sealed class ParapetSectionDrawing : FrameworkElement
             var p=ProfileCatalog.All.FirstOrDefault(p=>p.Id==s.ProfileId);if(p is null)return;b=p.B;h=p.H;t=p.Tw;tf=p.Tf;
         }
         if(b<=0||h<=0||t<=0||!double.IsFinite(b+h+t))return;
-        double scale=Math.Min((size.Width-75)/b,(size.Height-65)/h);if(scale<=0)return;
-        double ww=b*scale,hh=h*scale,cx=size.Width/2,cy=size.Height/2,x=cx-ww/2,y=cy-hh/2;
+        double scale=Math.Min((size.Width-100)/b,(size.Height-110)/h);if(scale<=0)return;
+        double ww=b*scale,hh=h*scale,cx=size.Width/2,cy=(size.Height-30)/2,x=cx-ww/2,y=cy-hh/2;
         var pen=new Pen(ParapetDrawing.Ink,1.5);var fill=new SolidColorBrush(Color.FromRgb(217,229,231));
         if(s.Family=="H")
         {
@@ -151,7 +167,28 @@ public sealed class ParapetSectionDrawing : FrameworkElement
         }
         ParapetDrawing.Line(dc,cx,cy,cx+ww/2+17,cy);ParapetDrawing.Text(dc,"y",cx+ww/2+19,cy-10,11);
         ParapetDrawing.Line(dc,cx,cy,cx,cy-hh/2-17);ParapetDrawing.Text(dc,"z",cx+5,cy-hh/2-25,11);
-        ParapetDrawing.Text(dc,s.Family=="CUSTOM"?"Proprietà manuali":$"b={b:0.##}  h={h:0.##} mm",8,size.Height-20,11);
+        if(s.Family!="CUSTOM")
+        {
+            // Quote esterne in mm: linee di estensione, linea di quota e tacche a 45 gradi.
+            double dimensionY=y+hh+20,dimensionX=x-20;
+            ParapetDrawing.Line(dc,x,y+hh,x,dimensionY+5);ParapetDrawing.Line(dc,x+ww,y+hh,x+ww,dimensionY+5);
+            ParapetDrawing.Line(dc,x,dimensionY,x+ww,dimensionY);
+            foreach(double xx in new[]{x,x+ww})ParapetDrawing.Line(dc,xx-3,dimensionY+3,xx+3,dimensionY-3);
+            ParapetDrawing.Text(dc,$"b={b:0.##} mm",cx-25,dimensionY+4,10);
+            ParapetDrawing.Line(dc,dimensionX-5,y,x,y);ParapetDrawing.Line(dc,dimensionX-5,y+hh,x,y+hh);
+            ParapetDrawing.Line(dc,dimensionX,y,dimensionX,y+hh);
+            foreach(double yy in new[]{y,y+hh})ParapetDrawing.Line(dc,dimensionX-3,yy+3,dimensionX+3,yy-3);
+            ParapetDrawing.Text(dc,$"h={h:0.##}",Math.Max(2,dimensionX-38),cy-7,10);
+            string thickness=s.Family=="H"?$"tw={t:0.##} mm; tf={tf:0.##} mm":s.Family=="FLAT"?"Quote in mm":$"t={t:0.##} mm; r={ParapetSections.CornerRadius(t):0.##} mm automatico";
+            ParapetDrawing.Text(dc,thickness,8,size.Height-16,10);
+            if(s.Family is "SHS" or "RHS")
+            {
+                double px=x+ww-t*scale/2,py=cy+hh*.2;
+                ParapetDrawing.Line(dc,px,py,size.Width-12,py+18,ParapetDrawing.Teal,1);
+                ParapetDrawing.Text(dc,$"t={t:0.##}",size.Width-40,py+20,10,ParapetDrawing.Teal);
+            }
+        }
+        else ParapetDrawing.Text(dc,"Schema indicativo: proprietà manuali",8,size.Height-16,10);
         ParapetDrawing.Text(dc,$"Flessione attorno a {s.Axis}",8,4,11,ParapetDrawing.Teal);
     }
 }

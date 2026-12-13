@@ -12,6 +12,7 @@ internal static class ParapetChecks
     {
         var p=new ParapetProject();var r=ParapetCalculator.Calculate(p);
         Near(r.Posts[0].VEd,2.7);Near(r.Posts[0].MEd,2.97);Near(r.Handrail!.MEd,.81);Near(r.Handrail.VEd,2.7);
+        Near(r.Posts[0].BendingSafetyFactor,r.Posts[0].MRd/r.Posts[0].MEd);Near(r.Handrail.ShearSafetyFactor,r.Handrail.VRd/r.Handrail.VEd);
         Check(r.Posts.All(x=>x.Deflection is null),"deformazione attiva di default");
         var uniform=ContinuousBeam.Envelope([1200,1200],3,false);
         Near(uniform.ReactionsMax[1],4500);Near(uniform.ReactionsMin[1],4500);
@@ -21,6 +22,7 @@ internal static class ParapetChecks
         // Trave su due appoggi: 5qL^4/(384EI) non entra nel limite richiesto della sommità; si controlla la sola mensola.
         var d=ParapetCalculator.Calculate(p with {CheckTopDeflection=true});
         Near(d.Posts[0].Deflection!.Value,1800*Math.Pow(1100,3)/(3*210000*r.PostSection.I));
+        Near(d.Posts[0].DeflectionSafetyFactor!.Value,p.DeflectionLimit/d.Posts[0].Deflection!.Value);
         var alone=ParapetCalculator.Calculate(p with {HandrailEnabled=false});
         Near(alone.Posts.Single().VEd,5.4);Near(alone.Posts.Single().MEd,5.94);
         Check(alone.Handrail is null&&alone.Beam is null,"mancorrente disattivato");
@@ -89,7 +91,7 @@ internal static class ParapetChecks
                 var applied=member==ParapetMember.Post?designProject with{Post=candidate.Section}:designProject with{Handrail=candidate.Section};
                 var actual=ParapetCalculator.Calculate(applied);
                 var checks=member==ParapetMember.Post?actual.Posts:[actual.Handrail!];
-                Check(checks.All(c=>c.Passed),"proposta non verificata dopo l'applicazione");
+                Check(checks.All(c=>c.Passed&&c.BendingSafetyFactor>=1&&c.ShearSafetyFactor>=1&&(c.DeflectionSafetyFactor is null or >=1)),"proposta non verificata dopo l'applicazione");
                 for(int i=0;i<checks.Length;i++) {Near(checks[i].BendingRatio,candidate.Checks[i].BendingRatio);Near(checks[i].Deflection??0,candidate.Checks[i].Deflection??0);}
             }
         }
@@ -99,6 +101,8 @@ internal static class ParapetChecks
         Check(ParapetDesigner.Find(p with{Height=20,Hk=1000,CheckTopDeflection=true,DeflectionLimit=.001},ParapetMember.Post).Length==0,"nessuna alternativa fittizia");
         Reject(()=>ParapetFiles.Read(ParapetFiles.Write(p).Replace("\"Version\": 1","\"Version\": 99")));
         var restored=ParapetFiles.Read(ParapetFiles.Write(p with{Spans=[.9,1.3,1.1],CheckTopDeflection=true}));
+        Check(!restored.EqualSpans,"le luci storiche diverse devono rimanere indipendenti");
+        Check(ParapetFiles.Read(ParapetFiles.Write(p)).EqualSpans,"opzione luci uguali persa");
         Check(restored.Spans.SequenceEqual(new[]{.9,1.3,1.1})&&restored.CheckTopDeflection,"round trip");
         var max=ParapetCalculator.Calculate(p with{Spans=Enumerable.Repeat(1.2,19).ToArray()});
         Check(max.Posts.Length==20,"20 appoggi");

@@ -3,6 +3,14 @@ internal sealed class MemoryFileService : IFileService
 {
     public Dictionary<string, string> Content { get; } = [];
     public Dictionary<string,byte[]> Binary {get;}=[];
+    public List<string> OpenedDocuments {get;}=[];
+    public bool FailDocumentOpen {get;set;}
+    public void OpenDocument(string path)
+    {
+        if(!Binary.ContainsKey(path))throw new Exception("Apertura prima del salvataggio");
+        if(FailDocumentOpen)throw new System.ComponentModel.Win32Exception("Associazione DOCX di prova assente");
+        OpenedDocuments.Add(path);
+    }
     public string? NextOpen { get; set; }
     public string? NextSave { get; set; }
     public string? Open(string filter) => NextOpen;

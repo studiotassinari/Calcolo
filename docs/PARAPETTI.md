@@ -6,6 +6,7 @@ Il modulo verifica le sezioni dei montanti e, se attivato, del mancorrente sotto
 
 - Altezza del parapetto, Hk caratteristico (scelte 1, 2, 3 kN/m o valore libero), γQ, γM0, E e fy effettivo del prodotto/spessore.
 - Montanti incastrati alla base. Senza mancorrente, Fk = Hk·i con interasse tributario i.
+- **Luci tutte uguali** attivo inizialmente: solo L1 è modificabile; le altre luci, in grigio, si aggiornano insieme. Disattivando la spunta si modificano le singole campate. I file precedenti con luci diseguali restano indipendenti, preservando la geometria.
 - Mancorrente opzionale: da 2 a 20 appoggi, da 1 a 19 campate anche diseguali. Due appoggi danno una trave appoggiata; da tre appoggi il mancorrente è continuo, senza cerniere interne o sbalzi.
 - Sezioni indipendenti: SHS, RHS con raggio automatico, piatti rettangolari pieni, HEA/HEB/HEM da sagomario, oppure proprietà manuali. I valori iniziali sono montante SHS 40×40×4 e mancorrente PIATTO 40×10 in piano (b=40, h=10 mm), flessione attorno a z per la spinta orizzontale. Sono dati iniziali, non un dimensionamento automaticamente verificato. Asse y: inerzia b·h³/12; asse z: h·b³/12. Proprietà manuali in cm², cm³ e cm⁴.
 - **Verifica deformazione in sommità** non selezionata inizialmente. Se attivata, confronta lo spostamento dei montanti sotto Hk con il limite in mm scelto dal progettista. Non verifica la freccia relativa del mancorrente.
@@ -26,15 +27,21 @@ Le sezioni automatiche di classe 4 non ricevono un esito favorevole: occorre usa
 
 Per i piatti pieni si usano A=b·h, Iy=b·h³/12, Iz=h·b³/12 e i moduli elastici corrispondenti. L’area resistente a taglio è 2A/3, coerente con la tensione tangenziale massima elastica del rettangolo. Si adotta il limite geometrico cautelativo lato maggiore/spessore ≤14ε; fuori limite occorre una valutazione specifica. La flessione sull’asse debole non richiede la dichiarazione di ritegno; per l’asse forte rimane necessaria. Non si introduce una verifica globale di instabilità.
 
+I risultati riportano prima i momenti e poi i tagli. I coefficienti mostrati sono **C.S.ₘ=MRd/MEd** e **C.S.ᵥ=VRd/VEd**, con verifica soddisfatta per C.S.≥1, oltre alle condizioni di applicabilità. Per il controllo in sommità attivo, C.S.=δamm/δ. Il motore conserva internamente i rapporti azione/resistenza per i confronti, senza cambiare gli esiti delle verifiche. La notazione non è una semplice sostituzione del simbolo η: i valori visualizzati sono reciproci.
+
 ## Progetta profilo e anteprime
 
 Il pulsante è presente nell’editor di ciascun componente e propone fino a sei alternative verificate, ordinate per massa. La ricerca riguarda tutte le famiglie oppure soltanto quella selezionata; per proprietà manuali si cercano le altre famiglie. Si applica la riga scelta con **Usa profilo selezionato**. Vengono verificate le azioni correnti e, per il montante, anche il limite in sommità quando attivo. Un profilo verificato per il mancorrente non implica che i montanti siano verificati, e viceversa. I profili senza le condizioni di applicabilità richieste non vengono proposti.
 
 La ricerca usa una griglia di dimensioni nominali per scatolari e piatti e il sagomario per gli H: la disponibilità commerciale delle dimensioni va confermata. Quando esistono almeno tre alternative nella ricerca ne vengono mostrate almeno tre; in caso contrario si dichiara il numero realmente trovato, senza proporre sezioni non verificate.
 
-Il carico lineare è rappresentato con frecce uniformi lungo una linea continua, in vista in pianta, per chiarire la direzione orizzontale normale al parapetto. Il prospetto evidenzia il montante col massimo |MEd|. Accanto è mostrata la sua mensola, con altezza, Fk e FEd in kN e diagramma triangolare MEd in kNm; gli stessi elementi compaiono nella relazione. Nelle tabelle dei risultati sono riportate anche altezza, Fk e FEd in testa per ciascun montante; queste colonne non sono attribuite alla riga del mancorrente.
+Sotto la figura di ciascun profilo si leggono Wₑₗ in cm³ e I in cm⁴ per y e z. I disegni di sezioni parametriche e H sono quotati in mm; per le proprietà personalizzate il disegno rimane indicativo.
+
+Il carico lineare è rappresentato con frecce uniformi lungo una linea continua, in vista in pianta, per chiarire la direzione orizzontale normale al parapetto. Il prospetto evidenzia il montante col massimo |MEd|. Accanto è mostrata la sua mensola, con altezza, Fk e FEd in kN e diagramma triangolare MEd in kNm; gli stessi elementi compaiono nella relazione. Il diagramma del mancorrente riporta i momenti agli appoggi e agli estremi in campata; per più di sei campate si quotano gli estremi globali per evitare sovrapposizioni. Nelle tabelle dei risultati sono riportate anche altezza, Fk e FEd in testa per ciascun montante; queste colonne non sono attribuite alla riga del mancorrente.
 
 ## Relazione
+
+Dopo il salvataggio il DOCX viene aperto tramite l’app predefinita di Windows. Se manca un’associazione o l’apertura fallisce, il documento rimane salvato e il percorso è indicato nel messaggio. Annullando il salvataggio non viene aperto alcun documento.
 
 Il template incorporato è identico al file fornito «TA - TEMPLATE WORD v-20261112 (2).dotx», SHA-256 8d1626195baa88503e555a25216a8b48a42f697ce6233b3921de11cf478e94cb. La relazione conserva le tre sezioni: frontespizio, sommario e corpo, con stili, numerazione, intestazione e piè di pagina. I dati di commessa, progetto, committente e codice documento si inseriscono nell'interfaccia. Il sommario è un campo Word con collegamenti già attivi; i numeri di pagina vengono aggiornati da Word all'apertura (oppure con Ctrl+A e F9).
 

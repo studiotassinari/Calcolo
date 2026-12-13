@@ -26,7 +26,7 @@ public sealed class ParapetSectionViewModel : ObservableObject
             ("Wy","Modulo Wel,y [cm³]","27.5"),("Wz","Modulo Wel,z [cm³]","27.5"),("AvY","Area taglio asse y [cm²]","5"),("AvZ","Area taglio asse z [cm²]","5") })
             fields[key] = new(label, value, Notify);
     }
-    private void Notify() { if (!loading) { Changed(nameof(Preview));Changed(nameof(RadiusNote)); changed(); } }
+    private void Notify() { if (!loading) { Changed(nameof(Preview));Changed(nameof(RadiusNote));Changed(nameof(Properties)); changed(); } }
     public IReadOnlyList<ParapetChoice> Families { get; } = [new("SHS","Scatolare quadrato"),new("RHS","Scatolare rettangolare"),new("FLAT","Piatto rettangolare pieno"),new("H","Ad H: HEA / HEB / HEM"),new("CUSTOM","Personalizzata: proprietà")];
     public string Family { get => family; set { if (Set(ref family,value)) { Changed(nameof(VisibleFields)); Changed(nameof(IsH)); Changed(nameof(IsCustom)); Changed(nameof(IsFlat)); Changed(nameof(NeedsRestraint)); Changed(nameof(RadiusNote)); Notify(); } } }
     public string[] Profiles { get; } = ProfileCatalog.All.Where(p => p.Family.StartsWith("HE",StringComparison.Ordinal)).Select(p=>p.Id).ToArray();
@@ -46,6 +46,17 @@ public sealed class ParapetSectionViewModel : ObservableObject
         "SHS" => new[]{"h","t"}, "RHS" => ["b","h","t"], "FLAT" => ["b","h"], "CUSTOM" => ["A","Iy","Iz","Wy","Wz","AvY","AvZ"], _ => []
     }).Select(k=>fields[k]).ToArray();
     public SectionInput? Preview { get { try { return Build(); } catch(ArgumentException) { return null; } } }
+    /// <summary>Proprietà geometriche in cm³ e cm⁴, identiche a quelle usate dal core. fy non influisce su I e Wel.</summary>
+    public IReadOnlyList<ParapetSectionPropertyRow> Properties
+    {
+        get {
+            try {
+                var p=ParapetSections.Calculate(Build(),275);
+                string N(double v)=>v.ToString("0.###",CultureInfo.GetCultureInfo("it-IT"));
+                return [new("y"+(Axis=="y"?" · scelto":""),N(p.Wy/1000),N(p.Iy/10000)),new("z"+(Axis=="z"?" · scelto":""),N(p.Wz/1000),N(p.Iz/10000))];
+            }catch(ArgumentException){return [];}
+        }
+    }
     public ParapetField Field(string key) => fields[key];
     public SectionInput Build()
     {
@@ -80,7 +91,7 @@ public sealed class ParapetSectionViewModel : ObservableObject
             Proposals=design!(SameFamily);SelectedProposal=Proposals.FirstOrDefault();
             DesignStatus=Proposals.Count>=3?$"{Proposals.Count} alternative verificate per questo componente, ordinate per massa."
                 :$"Trovate {Proposals.Count} alternative verificate: non vengono proposti profili non verificati.";
-            DesignStatus+=" Per H e piatti sull'asse forte occorre il ritegno dichiarato. Dimensioni nominali: confermare la disponibilità commerciale.";
+            DesignStatus+=" C.S. ≥ 1. Per H e piatti sull'asse forte occorre il ritegno dichiarato. Dimensioni nominali: confermare la disponibilità commerciale.";
         }catch(ArgumentException ex){DesignStatus=ex.Message;}
     }
     public void Load(SectionInput s)
@@ -95,3 +106,5 @@ public sealed class ParapetSectionViewModel : ObservableObject
         Notify();
     }
 }
+
+public sealed record ParapetSectionPropertyRow(string Axis,string ElasticModulus,string Inertia);

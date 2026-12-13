@@ -7,7 +7,7 @@
  <BooleanToVisibilityConverter x:Key="Visible"/>
  <DataTemplate x:Key="Field"><Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
- <TextBox Grid.Column="1" Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right"/></Grid></DataTemplate>
+ <TextBox Grid.Column="1" Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEditable}" HorizontalContentAlignment="Right"/></Grid></DataTemplate>
  <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="16"/><Setter Property="Margin" Value="0,0,0,10"/></Style>
  </ResourceDictionary></Window.Resources>
  <DockPanel Margin="12" Background="#F3F6F6">
@@ -29,6 +29,7 @@
  <Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions><TextBlock Text="Numero appoggi (2–20)" VerticalAlignment="Center"/>
  <TextBox x:Name="SupportsField" Grid.Column="1" Text="{Binding SupportCount,UpdateSourceTrigger=PropertyChanged}"/></Grid>
  <TextBlock Text="{Binding Scheme}" TextWrapping="Wrap" Foreground="#135F6E" Margin="0,4"/>
+ <CheckBox x:Name="EqualSpansCheck" Content="Luci tutte uguali" IsChecked="{Binding EqualSpans}" Margin="0,6"/>
  <ItemsControl ItemsSource="{Binding Spans}" ItemTemplate="{StaticResource Field}"/>
  <CheckBox IsChecked="{Binding Patterns}" Margin="0,8"><TextBlock Text="Inviluppo delle campate caricate" TextWrapping="Wrap"/></CheckBox>
  <TextBlock Text="2 appoggi: trave appoggiata. Da 3: trave continua, senza cerniere interne o sbalzi." TextWrapping="Wrap" FontSize="11" Foreground="#526778"/>
@@ -57,16 +58,18 @@
  <TabItem Header="Risultati"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="10">
  <TextBlock Text="{Binding Outcome}" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
  <Border Style="{StaticResource Panel}"><ui:ParapetDrawing Project="{Binding Preview}" Result="{Binding Result}" Diagram="True" Height="320"/></Border>
+ <TextBlock Text="C.S. = resistenza / sollecitazione · verifica soddisfatta per C.S. ≥ 1" Margin="0,8" Foreground="#135F6E"/>
  <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" FontSize="11">
  <DataGrid.Columns>
  <DataGridTextColumn Header="Elemento" Binding="{Binding Member}" Width="105"/>
  <DataGridTextColumn Header="h [m]" Binding="{Binding Height}" Width="60"/>
  <DataGridTextColumn Header="Fk testa [kN]" Binding="{Binding TopForceK}" Width="95"/>
  <DataGridTextColumn Header="FEd testa [kN]" Binding="{Binding TopForceEd}" Width="100"/>
- <DataGridTextColumn Header="VEd [kN]" Binding="{Binding V}" Width="75"/><DataGridTextColumn Header="MEd [kNm]" Binding="{Binding M}" Width="85"/>
- <DataGridTextColumn Header="VRd [kN]" Binding="{Binding VRd}" Width="75"/><DataGridTextColumn Header="MRd [kNm]" Binding="{Binding MRd}" Width="85"/>
- <DataGridTextColumn Header="ηV" Binding="{Binding EtaV}" Width="55"/><DataGridTextColumn Header="ηM" Binding="{Binding EtaM}" Width="55"/>
- <DataGridTextColumn Header="δ [mm]" Binding="{Binding Delta}" Width="100"/><DataGridTextColumn Header="ηδ" Binding="{Binding EtaDelta}" Width="55"/>
+ <DataGridTextColumn Header="MEd [kNm]" Binding="{Binding M}" Width="85"/>
+ <DataGridTextColumn Header="MRd [kNm]" Binding="{Binding MRd}" Width="85"/><DataGridTextColumn Header="C.S.ₘ" Binding="{Binding SafetyM}" Width="60"/>
+ <DataGridTextColumn Header="VEd [kN]" Binding="{Binding V}" Width="75"/>
+ <DataGridTextColumn Header="VRd [kN]" Binding="{Binding VRd}" Width="75"/><DataGridTextColumn Header="C.S.ᵥ" Binding="{Binding SafetyV}" Width="60"/>
+ <DataGridTextColumn Header="δ [mm]" Binding="{Binding Delta}" Width="80"/><DataGridTextColumn Header="C.S. SLE" Binding="{Binding SafetyDelta}" Width="80"/>
  <DataGridTextColumn Header="Esito" Binding="{Binding Outcome}" Width="140"/>
  </DataGrid.Columns></DataGrid>
  <TextBlock Text="{Binding Notes}" TextWrapping="Wrap" Margin="0,15" Foreground="#526778" LineHeight="22"/>

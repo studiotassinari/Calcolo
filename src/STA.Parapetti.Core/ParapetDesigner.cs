@@ -3,11 +3,14 @@ namespace STA.Parapetti.Core;
 
 public enum ParapetMember { Post, Handrail }
 
-/// <summary>Alternativa verificata per il solo componente scelto; massa in kg/m e utilizzi adimensionali.</summary>
+/// <summary>Alternativa verificata per il solo componente scelto; massa in kg/m e coefficienti di sicurezza adimensionali.</summary>
 public sealed record ParapetProfileProposal(SectionInput Section, SectionProperties Properties, MemberCheck[] Checks)
 {
     public string Name => Properties.Name;
     public double Mass => Properties.Area * .00785;
+    public double BendingSafetyFactor => Checks.Min(c=>c.BendingSafetyFactor);
+    public double ShearSafetyFactor => Checks.Min(c=>c.ShearSafetyFactor);
+    public double? DeflectionSafetyFactor => Checks.Any(c=>c.DeflectionSafetyFactor is not null)?Checks.Min(c=>c.DeflectionSafetyFactor):null;
     public double Utilization => Checks.Max(c=>Math.Max(Math.Max(c.ShearRatio,c.BendingRatio),c.DeflectionRatio??0));
 }
 
