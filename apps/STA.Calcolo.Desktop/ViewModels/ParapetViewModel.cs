@@ -17,6 +17,7 @@ public sealed class ParapetViewModel : ObservableObject
     public ParapetViewModel(IFileService files,IParapetReportService? reports=null)
     {
         this.files=files;this.reports=reports??new ParapetReportService();
+        Job=new("Commessa","",Invalidate); ProjectName=new("Progetto","",Invalidate); Client=new("Committente","",Invalidate); DocumentCode=new("Codice documento","REL01",Invalidate);
         Height=new("Altezza parapetto h [m]","1,10",Invalidate); Spacing=new("Interasse tributario i [m]","1,20",Invalidate);
         Hk=new("Hk caratteristico [kN/m]","3",Invalidate); GammaQ=new("Coefficiente γQ","1,50",Invalidate); GammaM=new("Coefficiente γM0","1,05",Invalidate);
         Fy=new("fy effettivo [MPa]","275",Invalidate); E=new("Modulo E [MPa]","210000",Invalidate); Limit=new("Limite δ sommità [mm]","10",Invalidate);
@@ -26,6 +27,8 @@ public sealed class ParapetViewModel : ObservableObject
         Load(new());
     }
     public RelayCommand OpenCommand {get;} public RelayCommand SaveCommand {get;} public RelayCommand CalculateCommand {get;} public RelayCommand WordCommand {get;}
+    public ParapetField Job {get;} public ParapetField ProjectName {get;} public ParapetField Client {get;} public ParapetField DocumentCode {get;}
+    public ParapetField[] ReportFields => [Job,ProjectName,Client,DocumentCode];
     public ParapetField Height {get;} public ParapetField Spacing {get;} public ParapetField Hk {get;} public ParapetField GammaQ {get;} public ParapetField GammaM {get;}
     public ParapetField Fy {get;} public ParapetField E {get;} public ParapetField Limit {get;}
     public ParapetField[] Loads => [Hk,GammaQ,GammaM,Fy,E];
@@ -62,7 +65,7 @@ public sealed class ParapetViewModel : ObservableObject
     public ParapetProject Build()
     {
         if(HandrailEnabled&&(!int.TryParse(SupportCount,out int n)||n is <2 or >20||Spans.Count!=n-1))throw new ArgumentException("Numero appoggi: inserire un intero da 2 a 20.");
-        return new(){Title=Title,Height=Height.Number(),Spacing=HandrailEnabled?OptionalNumber(Spacing,1.2):Spacing.Number(),Hk=Hk.Number(),GammaQ=GammaQ.Number(),GammaM=GammaM.Number(),
+        return new(){Title=Title,JobCode=Job.Text,ProjectName=ProjectName.Text,Client=Client.Text,DocumentCode=DocumentCode.Text,Height=Height.Number(),Spacing=HandrailEnabled?OptionalNumber(Spacing,1.2):Spacing.Number(),Hk=Hk.Number(),GammaQ=GammaQ.Number(),GammaM=GammaM.Number(),
             Fy=Fy.Number(),E=E.Number(),HandrailEnabled=HandrailEnabled,PatternLoading=Patterns,Spans=Spans.Select(f=>HandrailEnabled?f.Number():OptionalNumber(f,1.2)).ToArray(),
             CheckTopDeflection=CheckDeflection,DeflectionLimit=CheckDeflection?Limit.Number():OptionalNumber(Limit,10),Post=Post.Build(),Handrail=HandrailEnabled?Handrail.Build():OptionalSection(Handrail)};
     }
@@ -73,6 +76,7 @@ public sealed class ParapetViewModel : ObservableObject
     {
         loading=true;
         try {
+            Job.Text=p.JobCode;ProjectName.Text=p.ProjectName;Client.Text=p.Client;DocumentCode.Text=p.DocumentCode;
             Title=p.Title;HandrailEnabled=p.HandrailEnabled;CheckDeflection=p.CheckTopDeflection;Patterns=p.PatternLoading;
             foreach(var (f,v) in new[]{(Height,p.Height),(Spacing,p.Spacing),(Hk,p.Hk),(GammaQ,p.GammaQ),(GammaM,p.GammaM),(Fy,p.Fy),(E,p.E),(Limit,p.DeflectionLimit)})
                 f.Text=v.ToString("G12",CultureInfo.InvariantCulture);

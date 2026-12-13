@@ -26,7 +26,7 @@ Le sezioni automatiche di classe 4 non ricevono un esito favorevole: occorre usa
 
 ## Relazione
 
-Il template incorporato è identico al file fornito «TA - TEMPLATE WORD v-20261112 (2).dotx», SHA-256 8d1626195baa88503e555a25216a8b48a42f697ce6233b3921de11cf478e94cb. Il writer riusa il corpo del modello con stili, numerazione, intestazione e piè di pagina; produce una relazione unica senza frontespizio e sommario, come l'esportazione a capitolo del vento. I campi dell'intestazione restano modificabili in Word.
+Il template incorporato è identico al file fornito «TA - TEMPLATE WORD v-20261112 (2).dotx», SHA-256 8d1626195baa88503e555a25216a8b48a42f697ce6233b3921de11cf478e94cb. La relazione conserva le tre sezioni: frontespizio, sommario e corpo, con stili, numerazione, intestazione e piè di pagina. I dati di commessa, progetto, committente e codice documento si inseriscono nell'interfaccia. Il sommario è un campo Word con collegamenti già attivi; i numeri di pagina vengono aggiornati da Word all'apertura (oppure con Ctrl+A e F9).
 
 Le formule sono OMML, con frazioni, radici, apici e pedici, non immagini. Le figure provengono dai controlli vettoriali del programma. Quando il mancorrente è disattivato non viene emesso il suo capitolo; quando la deformazione è disattivata si riporta «Non richiesta» senza un esito SLE. Aggiornare in Word i campi di intestazione/paginazione dopo eventuali modifiche del documento.
 

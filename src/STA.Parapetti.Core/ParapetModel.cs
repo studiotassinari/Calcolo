@@ -7,6 +7,10 @@ public sealed record ParapetProject
     public int Version { get; init; } = 1;
     public string Module { get; init; } = "parapetti";
     public string Title { get; init; } = "Parapetto in acciaio";
+    public string JobCode { get; init; } = "";
+    public string ProjectName { get; init; } = "";
+    public string Client { get; init; } = "";
+    public string DocumentCode { get; init; } = "REL01";
     public double Height { get; init; } = 1.1;
     public double Spacing { get; init; } = 1.2;
     public double Hk { get; init; } = 3;

@@ -35,6 +35,7 @@ internal static class ParapetSmoke
             vm.Handrail.Field("h").Text="70";Check(vm.Post.Field("h").Text=="80","sezioni collegate");
             vm.CheckDeflection=true;vm.Limit.Text="12";vm.CalculateCommand.Execute(null);
             Check(vm.Result!.Posts.All(r=>r.Deflection is not null),"SLE attivo");
+            vm.Job.Text="ESEMPIO";vm.ProjectName.Text="Parapetto dimostrativo";vm.Client.Text="Dati di prova";vm.CalculateCommand.Execute(null);
             files.NextSave="parapetti.json";vm.SaveCommand.Execute(null);Check(files.Content.ContainsKey(files.NextSave),"salvataggio");
             vm.Hk.Text="errato";vm.CalculateCommand.Execute(null);Check(vm.Result is null&&!vm.WordCommand.CanExecute(null),"numero errato mantiene risultati");
             files.NextOpen="parapetti.json";vm.OpenCommand.Execute(null);
@@ -46,7 +47,7 @@ internal static class ParapetSmoke
             using(var zip=new ZipArchive(new MemoryStream(files.Binary[files.NextSave])))
             {
                 using var input=zip.GetEntry("word/document.xml")!.Open();var xml=XDocument.Load(input);
-                Check(xml.ToString().Contains("Risultati del mancorrente"),"relazione unica");
+                Check(xml.ToString().Contains("Risultati del mancorrente")&&xml.ToString().Contains("ESEMPIO"),"relazione unica e frontespizio");
                 Check(!xml.ToString().Contains("Deformazione della sommità sotto Hk"),"SLE inattiva stampata");
             }
             var tabs=(TabControl)window.FindName("MainTabs");tabs.SelectedIndex=1;window.UpdateLayout();render(window,"parapetti-risultati",1450);

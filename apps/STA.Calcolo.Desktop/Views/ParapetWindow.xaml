@@ -21,6 +21,7 @@
  <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,4,0">
  <Border Style="{StaticResource Panel}"><StackPanel><TextBlock Text="Geometria e schema" Style="{StaticResource Heading}"/>
  <TextBlock Text="Titolo della relazione"/><TextBox Text="{Binding Title,UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
+ <Expander Header="Frontespizio e intestazione" Margin="0,2,0,8"><ItemsControl ItemsSource="{Binding ReportFields}" ItemTemplate="{StaticResource Field}"/></Expander>
  <ContentControl Content="{Binding Height}" ContentTemplate="{StaticResource Field}"/>
  <TextBlock Text="Montanti a mensola incastrata alla base" FontSize="11" Foreground="#526778" Margin="0,4,0,8"/>
  <CheckBox x:Name="EnableHandrail" Content="Verifica anche il mancorrente" IsChecked="{Binding HandrailEnabled}" FontWeight="SemiBold" Margin="0,6"/>

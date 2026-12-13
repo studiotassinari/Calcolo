@@ -11,9 +11,9 @@ internal static class ParapetReportChecks
         XNamespace w="http://schemas.openxmlformats.org/wordprocessingml/2006/main",m="http://schemas.openxmlformats.org/officeDocument/2006/math";
         foreach(bool rail in new[]{true,false})foreach(bool deflection in new[]{true,false})
         {
-            var p=new ParapetProject{HandrailEnabled=rail,CheckTopDeflection=deflection};
+            var p=new ParapetProject{HandrailEnabled=rail,CheckTopDeflection=deflection,JobCode="C26000",ProjectName="Prova parapetto",Client="Committente di prova"};
             var chapter=ParapetReportBuilder.Build(p,ParapetCalculator.Calculate(p),figure,figure,figure,figure);
-            byte[] data=TemplateChapterWriter.Write(chapter);
+            byte[] data=ParapetTemplateWriter.Write(p,chapter,new DateOnly(2026,12,13));
             using var zip=new ZipArchive(new MemoryStream(data));
             using var input=zip.GetEntry("word/document.xml")!.Open();var xml=XDocument.Load(input);
             void Check(bool ok,string text){if(!ok)throw new Exception("Relazione parapetti: "+text);}
@@ -21,14 +21,16 @@ internal static class ParapetReportChecks
             Check(xml.Descendants(m+"oMath").Count()>=5,"formule native mancanti");
             Check(xml.Descendants(m+"f").Count()>=5,"frazioni native mancanti");
             Check(xml.Descendants(m+"rad").Any(),"radice nativa mancante");
+            Check(body.Contains("C26000")&&body.Contains("Committente di prova")&&!body.Contains("C24001"),"segnaposto frontespizio");
+            Check(xml.Descendants(w+"instrText").Any(t=>t.Value.Contains("TOC")),"sommario Word mancante");
             Check(body.Contains("Risultati del mancorrente")==rail,"capitolo mancorrente non coerente");
             Check(body.Contains("Deformazione della sommità sotto Hk")==deflection,"tabella SLE non coerente");
-            Check(xml.Descendants(w+"drawing").Count()==(rail?4:3),"figure mancanti");
-            Check(xml.Descendants(w+"sectPr").Count()==1,"relazione frammentata");
+            Check(xml.Descendants(w+"drawing").Count()>=(rail?4:3),"figure mancanti");
+            Check(xml.Descendants(w+"sectPr").Count()==3,"sezioni del template perse");
             // Tutte le parti del template non destinate al contenuto restano identiche.
             using var templateStream=typeof(TemplateChapterWriter).Assembly.GetManifestResourceStream("STA.Calcolo.Reporting.WordTemplate.TA-Template.dotx")!;
             using var template=new ZipArchive(templateStream);
-            foreach(var part in template.Entries.Where(e=>e.FullName is not ("[Content_Types].xml" or "word/document.xml" or "word/_rels/document.xml.rels")))
+            foreach(var part in template.Entries.Where(e=>e.FullName is not ("[Content_Types].xml" or "word/document.xml" or "word/_rels/document.xml.rels" or "word/header1.xml" or "word/settings.xml")))
             {
                 using var original=part.Open();using var saved=zip.GetEntry(part.FullName)!.Open();
                 using var a=new MemoryStream();using var c=new MemoryStream();original.CopyTo(a);saved.CopyTo(c);
