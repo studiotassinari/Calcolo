@@ -17,7 +17,7 @@ public sealed record DocumentConversionRequest(string Output, bool AddCover, str
 
 /// <summary>Valori del solo frontespizio STA. Le tre sigle restano indipendenti anche se il modello le inizializza tutte a STA.</summary>
 public sealed record StaCoverData(string Job, string Project, string Client, string Subject, string Discipline,
-    string Document, string Date, string Issue, string Author, string Checker, string Approver);
+    string Document, string Date, string Issue, string Author, string Checker, string Approver, string Revision = "00");
 public sealed record DocumentConversionProgress(int Percent, string Message);
 public sealed record DocumentConversionResult(string Output, int Tables, int Images, int Captions, long Bytes);
 

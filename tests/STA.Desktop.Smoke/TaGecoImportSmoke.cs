@@ -41,14 +41,14 @@ internal static class TaGecoImportSmoke
                 {
                     Check(req.RequestUri.AbsolutePath=="/api/commesse/7","scelta della prima riga invece della corrispondenza esatta");
                     body=mode=="wrong"?"""{"codice":"C26049","oggetto":"Altro progetto"}""":
-                        """{"codice":"C26048","oggetto":"Camera mortuaria","luogo":"USL Imola","cliente":{"ragioneSociale":"Stylcasa","nomeBreve":"Nome breve"}}""";
+                        """{"codice":"C26048","oggetto":"Camera mortuaria","capocommessa":{"nome":"Giampietro Brienza"},"luogo":"USL Imola","cliente":{"ragioneSociale":"Stylcasa","nomeBreve":"Nome breve"}}""";
                 }
             }
             return new(HttpStatusCode.OK){Content=new StringContent(body,Encoding.UTF8,"application/json")};
         }));
         var service=new TaGecoJobService(()=>new Uri("http://tageco.test/"),Client);
         var imported=await service.ImportAsync(" c26048 ");
-        Check(imported==new TaGecoJob("C26048","USL Imola — Camera mortuaria","Stylcasa"),"campi importati errati o ragione sociale abbreviata");
+        Check(imported==new TaGecoJob("C26048","USL Imola — Camera mortuaria","Stylcasa",ManagerName:"Giampietro Brienza"),"campi importati errati o ragione sociale abbreviata");
         Check(paths.Count==3,"richieste inattese");
         foreach(var error in new[]{"absent","forbidden","redirect","wrong"})
         {

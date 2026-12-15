@@ -94,8 +94,19 @@ def insert(package, template, values, marker, filename):
     section = page[-1].find('.//' + w('sectPr'))
     table = page[0]
     rows = table.findall(w('tr'))
-    # La prima riga del modello è vuota e rimane disponibile per una revisione a mano.
-    for index, keys in enumerate((('date', 'issue', 'author', 'checker', 'approver'),
+    # Le colonne 2 e 3 del DOTX sono unite per la descrizione. Separarle
+    # nelle due righe delle revisioni senza modificare la griglia del resto del cartiglio.
+    widths = [col.get(w('w')) for col in table.find(w('tblGrid')).findall(w('gridCol'))]
+    for row in rows[:2]:
+        issue = row.findall(w('tc'))[1]
+        revision = copy.deepcopy(issue)
+        for cell, width in zip((revision, issue), widths[1:3], strict=True):
+            props = cell.find(w('tcPr'))
+            props.remove(props.find(w('gridSpan')))
+            props.find(w('tcW')).set(w('w'), width)
+        row.insert(list(row).index(issue), revision)
+    values = {'revision': '00', **values}
+    for index, keys in enumerate((('date', 'revision', 'issue', 'author', 'checker', 'approver'),
                                   ('discipline', 'document', 'subject'), ('job', 'project', 'client')), 1):
         for cell, key in zip(rows[index].findall(w('tc')), keys, strict=True):
             _fill(cell, values[key])

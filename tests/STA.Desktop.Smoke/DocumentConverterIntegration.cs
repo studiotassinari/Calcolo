@@ -26,13 +26,16 @@ internal static class DocumentConverterIntegration
             try
             {
                 var values = new StaCoverData("C26001", "Edificio di prova", "Committente di prova",
-                    "Relazione di Calcolo Fasciolo dei Calcoli", "STR", "REL01", "20261215", "EMISSIONE", "AA", "BB", "CC");
+                    "Relazione di Calcolo Fasciolo dei Calcoli", "STR", "REL01", "20261215", "EMISSIONE", "AA", "BB", "CC", "03");
                 await service.ConvertAsync(inspection, request with { Output = staPath, StaCover = values, PreserveExistingCover = false }, progress, CancellationToken.None);
                 using var sta = ZipFile.OpenRead(staPath);
                 using var document = sta.GetEntry("word/document.xml")!.Open();
                 var root = System.Xml.Linq.XDocument.Load(document);
                 System.Xml.Linq.XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
                 var table = root.Descendants(w + "tbl").Single();
+                var issueRow = table.Elements(w + "tr").ElementAt(1).Elements(w + "tc").Select(c => c.Value);
+                if (!issueRow.SequenceEqual(new[] { values.Date, "03", values.Issue, "AA", "BB", "CC" }))
+                    throw new Exception("Data e revisione non separate nel cartiglio.");
                 var cells = table.Descendants(w + "tc").Select(c => c.Value).ToList();
                 if (!new[] { values.Job, values.Client, values.Project, values.Subject, "AA", "BB", "CC" }.All(cells.Contains)
                     || !table.Descendants(w + "drawing").Any() || !sta.Entries.Any(e => e.FullName.StartsWith("word/media/STA")))

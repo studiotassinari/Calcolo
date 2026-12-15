@@ -8,6 +8,8 @@ Scaricare il setup dalla [release più recente](https://github.com/studiotassina
 
 ## Avvio per sviluppatori
 
+La versione **1.12.7** aggiorna il [convertitore RTF/DOCX](docs/CONVERTITORE-TABELLE.md) con la revisione separata dalla data e le sigle automatiche nel cartiglio STA.
+
 La versione **1.12.6** introduce **Pressoflessione murature** per la verifica fuori piano in testa, mezzeria e base. Il modulo richiede Microsoft Edge WebView2 Runtime e permette di salvare i progetti in JSON e stampare i risultati in PDF.
 
 La versione **1.12.4** introduce nel modulo [Parapetti](docs/PARAPETTI.md) il modulo plastico, la classificazione della sezione, i sagomari commerciali CHS, SHS e RHS con C.S. e il salvataggio nella cartella di lavoro della commessa.

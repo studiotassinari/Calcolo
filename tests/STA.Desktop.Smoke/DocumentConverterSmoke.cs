@@ -28,8 +28,10 @@ internal static class DocumentConverterSmoke
     // Nessuna lettura di commesse reali per le prove e le immagini di esempio.
     private sealed class FakeJobs : ITaGecoJobService
     {
+        public string? Manager = "Giampietro Brienza";
+        public bool Offline;
         public Task<TaGecoJob> ImportAsync(string code, CancellationToken token = default)
-            => Task.FromResult(new TaGecoJob(code, "Ravenna — Adeguamento strutturale della palestra comunale", "Comune di Ravenna"));
+            => Offline ? Task.FromException<TaGecoJob>(new System.Net.Http.HttpRequestException()) : Task.FromResult(new TaGecoJob(code, "Ravenna — Adeguamento strutturale della palestra comunale", "Comune di Ravenna", ManagerName: Manager));
     }
     private sealed class FakeDialogs : IDocumentConversionDialogs
     {
@@ -44,8 +46,39 @@ internal static class DocumentConverterSmoke
         public override void Write(string? value) { if (value is not null) Errors.Add(value); }
         public override void WriteLine(string? value) => Write(value);
     }
+    private static void CheckMarks()
+    {
+        var jobs = new FakeJobs();
+        var user = "nicola.onestini";
+        var cover = new StaCoverViewModel(jobs, () => { }, () => user) { Enabled = true, Job = "C26001" };
+        void Import() => cover.ImportAsync().GetAwaiter().GetResult();
+        void CheckDefault() => Check(cover.Build() is { Author: "s.t.a.", Checker: "s.t.a.", Approver: "s.t.a." }, "Sigle di riserva errate");
+        CheckDefault();
+        Import();
+        Check(cover.Build() is { Author: "NO", Checker: "GB", Approver: "GB" }, "Sigle automatiche errate");
+        cover.Job = "C26002";
+        CheckDefault();
+        foreach (var manager in new[] { null, "Brienza", "Nome Cognome Altro" })
+        {
+            jobs.Manager = manager;
+            Import();
+            CheckDefault();
+        }
+        jobs.Manager = "Giampietro Brienza";
+        user = "utente01";
+        Import();
+        CheckDefault();
+        user = "Nicola Onestini";
+        Import();
+        Check(cover.Author == "NO", "Nome Windows con spazio");
+        jobs.Offline = true;
+        Import();
+        CheckDefault();
+    }
+
     public static void Run(Action<Window, string, double> render)
     {
+        CheckMarks();
         var errors = new BindingErrors(); var source = PresentationTraceSources.DataBindingSource; var previous = source.Switch.Level;
         source.Switch.Level = SourceLevels.Error; source.Listeners.Add(errors);
         try
@@ -73,7 +106,11 @@ internal static class DocumentConverterSmoke
             vm.Sta.ImportAsync().GetAwaiter().GetResult();
             Check(vm.Sta.Client == "Comune di Ravenna" && vm.Sta.Project.StartsWith("Ravenna") && vm.CanConvert, "Importazione incompleta");
             vm.ConvertAsync().GetAwaiter().GetResult();
-            Check(service.Last!.StaCover is { Job: "C26001", Discipline: "STR", Document: "REL01", Issue: "EMISSIONE" }, "Cartiglio non trasmesso");
+            Check(service.Last!.StaCover is { Job: "C26001", Discipline: "STR", Document: "REL01", Issue: "EMISSIONE", Revision: "00" }, "Cartiglio non trasmesso");
+            var initialDate = vm.Sta.Date;
+            vm.Sta.Revision = "01";
+            Check(vm.CanConvert && vm.Sta.Date == initialDate && vm.Sta.Build().Revision == "01", "Revisione e data non indipendenti");
+            vm.Sta.Revision = "00";
             vm.Sta.Subject = "";
             Check(!vm.CanConvert, "Oggetto vuoto non rilevato");
             vm.Sta.Subject = "Relazione di Calcolo Fasciolo dei Calcoli";
