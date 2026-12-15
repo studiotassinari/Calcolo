@@ -1,1 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup><ItemGroup><ProjectReference Include="../STA.Profilati.Core/STA.Profilati.Core.csproj" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup><ItemGroup><ProjectReference Include="../STA.Profilati.Core/STA.Profilati.Core.csproj" /></ItemGroup>
+  <!-- I dati dimensionali e i tempi dei sagomari sono disponibili anche senza OneDrive. -->
+  <ItemGroup><EmbeddedResource Include="ParapetCatalog.json" LogicalName="ParapetCatalog.json" /></ItemGroup>
+</Project>

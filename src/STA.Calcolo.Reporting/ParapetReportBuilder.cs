@@ -48,12 +48,12 @@ public static class ParapetReportBuilder
         }
         else b.Add(new ChapterFormula(@"F_{k} = H_{k} i",$"Interasse tributario i = {N(p.Spacing)} m; Fk = {N(p.Hk*p.Spacing)} kN."));
         b.Add(new ChapterHeading(2,"Sezioni dei componenti"));
-        Section("Montante",p.Post,r.PostSection,postFigure);
-        if(r.HandrailSection is not null)Section("Mancorrente",p.Handrail,r.HandrailSection,railFigure!);
+        Section("Montante",p.Post,r.PostSection,postFigure,r.Posts.MaxBy(c=>c.VEd)!);
+        if(r.HandrailSection is not null)Section("Mancorrente",p.Handrail,r.HandrailSection,railFigure!,r.Handrail!);
         b.Add(new ChapterHeading(2,"Formule delle verifiche"));
         b.Add(new ChapterFormula(@"M_{Ed,i} = γ_{Q} F_{k,i} h ; V_{Ed,i} = γ_{Q} F_{k,i}","Fk,i è il massimo valore assoluto della reazione caratteristica, oppure Hk·i senza mancorrente. Il momento massimo del montante è all'incastro."));
-        b.Add(new ChapterFormula(@"M_{Rd,0} = \frac{W_{el} f_{y}}{γ_{M0}} ; V_{Rd} = \frac{A_{v} f_{y}}{\sqrt{3} γ_{M0}}",
-            "Verifica elastica anche per le classi 1 e 2. Unità interne N e mm; risultati in kN e kNm. Per sezioni di classe 4 occorrono proprietà efficaci."));
+        b.Add(new ChapterFormula(@"V_{Rd} = \frac{A_{v} f_{y}}{\sqrt{3} γ_{M0}}",
+            "Unità interne N e mm. I risultati sono espressi in kN e kNm."));
         b.Add(new ChapterFormula(@"ρ = max(0,2 \frac{V_{Ed}}{V_{Rd}}-1)^{2} ; M_{Rd} = (1-min(1,ρ)) M_{Rd,0}",
             "Per VEd ≤ 0,5 VRd non si riduce la resistenza a flessione. Oltre tale valore si riduce cautelativamente l'intera resistenza flessionale. I massimi di momento e taglio sono combinati cautelativamente anche se non concomitanti."));
         b.Add(new ChapterFormula(@"C.S._{m} = \frac{M_{Rd}}{M_{Ed}} ≥ 1 ; C.S._{v} = \frac{V_{Rd}}{V_{Ed}} ≥ 1"));
@@ -77,30 +77,55 @@ public static class ParapetReportBuilder
         // La stima dei pesi è disponibile soltanto nei risultati del programma.
         return new(p.Title,b);
 
-        void Section(string title,SectionInput input,SectionProperties s,byte[] png)
+        void Section(string title,SectionInput input,SectionProperties s,byte[] png,MemberCheck critical)
         {
             b.Add(new ChapterHeading(3,title+": "+s.Name));
             b.Add(new ChapterFigure(png,$"Sezione del {title.ToLowerInvariant()}; asse di flessione {s.Axis}.",.45));
-            b.Add(new ChapterTable("Proprietà della sezione",["A [cm²]","Iy [cm⁴]","Iz [cm⁴]","Wel,y [cm³]","Wel,z [cm³]","Av [cm²]"],
+            var a=s.Analysis;
+            string reference=a.Method==BendingMethod.Effective?"eff":"el";
+            b.Add(new ChapterTable("Proprietà della sezione",["A [cm²]","Iy [cm⁴]","Iz [cm⁴]",$"W{reference},y [cm³]",$"W{reference},z [cm³]","Av [cm²]"],
                 [new[]{N(s.Area/100),N(s.Iy/10000),N(s.Iz/10000),N(s.Wy/1000),N(s.Wz/1000),N(s.Av/100)}],null,0));
             if(input.Family=="CHS")
             {
                 // Le espressioni geometriche e il limite locale sono equazioni OMML, senza duplicati testuali.
                 b.Add(new ChapterFormula(@"d = D - 2t ; A = \frac{π (D^{2} - d^{2})}{4}","Diametri e spessore in mm; area in mm²."));
                 b.Add(new ChapterFormula(@"I_{y} = I_{z} = \frac{π (D^{4} - d^{4})}{64} ; W_{el} = \frac{2I}{D} ; A_{v} = \frac{2A}{π}","Inerzia in mm⁴ e modulo elastico in mm³; valori tabellati convertiti in cm. Area di taglio secondo NTC 2018 [4.2.23]."));
-                b.Add(new ChapterFormula(@"\frac{D}{t} ≤ 90 ε^{2} ; ε = \sqrt{\frac{235}{f_{y}}}",
-                    "Verifica elastica, limite di classe 3 (NTC 2018, Tab. 4.2.V); fy in MPa. Proprietà identiche attorno a y e z."));
+                b.Add(new ChapterFormula(@"W_{pl} = \frac{D^{3} - d^{3}}{6}",
+                    "Modulo plastico geometrico in mm³. Proprietà identiche attorno a y e z."));
             }
             else b.Add(new ChapterParagraph(s.Note));
+            // Le tabelle espongono i limiti già moltiplicati per ε o ε² e la classe peggiore.
+            if(a.Parts.Length>0)
+            {
+                b.Add(new ChapterFormula(@"ε = \sqrt{\frac{235}{f_{y}}} = "+N(a.Epsilon),
+                    "Classificazione in flessione semplice secondo NTC 2018 §4.2.3.1, con fy in MPa."));
+                b.Add(new ChapterTable("Classificazione delle parti",["Parte",input.Family=="CHS"?"D/t":"c/t","Lim. 1","Lim. 2","Lim. 3","Classe"],
+                    a.Parts.Select(x=>new[]{x.Name,N(x.Ratio),N(x.Limit1),N(x.Limit2),N(x.Limit3),x.Class.ToString()}).ToArray(),[2,1,1,1,1,1]));
+            }
+            string classification=a.Class is int k ? $"Classe {k}"+(a.Parts.Length==0?" dichiarata":"") : "Classe non dichiarata";
+            b.Add(new ChapterParagraph($"{classification}. {a.Reason}"));
+            // Si mantiene il riferimento elastico anche scegliendo Wpl. La classe 4 con Weff non fornisce Wel lordo.
+            if(s.ShapeFactor is double shape)
+                b.Add(new ChapterFormula(@"\frac{W_{pl}}{W_{el}} = "+N(shape),$"Rapporto geometrico per l’asse {s.Axis}."));
+            if(s.LocalValid)
+            {
+                string sub=a.Method==BendingMethod.Plastic?"pl":reference;
+                b.Add(new ChapterFormula(@"M_{Rd,0} = \frac{W_{"+sub+@"} f_{y}}{γ_{M0}}",
+                    $"Resistenza prima della riduzione per taglio secondo NTC 2018 §4.2.4.1.2.3. Modulo adottato per l’asse {s.Axis} in cm³."));
+            }
+            b.Add(new ChapterTable($"Flessione attorno a {s.Axis} per il taglio massimo",
+                [$"W{reference} [cm³]","Wpl [cm³]",$"M{reference},Rd [kNm]","Mpl,Rd [kNm]","In uso"],
+                [new[]{N(s.W/1000),s.PlasticW is double wp?N(wp/1000):"—",s.LocalValid?N(critical.ElasticMRd):"—",
+                    critical.PlasticMRd is double mp?N(mp):"—",a.Symbol}],null,0));
             b.Add(new ChapterParagraph("Applicabilità locale: "+(s.LocalValid?"ammessa.":"fuori dai limiti geometrici locali.")+
                 " Stabilità fuori piano: "+(s.StabilityValid?"ipotesi del modello da riscontrare; nessuna verifica globale eseguita.":"da completare; ritegno efficace non dichiarato.")));
         }
         void Results(MemberCheck[] rows)
         {
             b.Add(new ChapterTable("Azioni e resistenze di progetto",["Elemento","MEd [kNm]","MRd [kNm]","VEd [kN]","VRd [kN]"],
-                rows.Select(c=>new[]{c.Name,N(c.MEd),N(c.MRd),N(c.VEd),N(c.VRd)}).ToArray(),[1.4,1,1,1,1]));
+                rows.Select(c=>new[]{c.Name,N(c.MEd),c.HasBendingResistance?N(c.MRd):"—",N(c.VEd),N(c.VRd)}).ToArray(),[1.4,1,1,1,1]));
             b.Add(new ChapterTable("Coefficienti di sicurezza (C.S. ≥ 1)",["Elemento","C.S.ₘ","C.S.ᵥ","Esito"],
-                rows.Select(c=>new[]{c.Name,N(c.BendingSafetyFactor),N(c.ShearSafetyFactor),!c.Applicable?"Da completare":c.Passed?"Soddisfatta":"Non soddisfatta"}).ToArray(),[1.4,1,1,1.4],1));
+                rows.Select(c=>new[]{c.Name,c.HasBendingResistance?N(c.BendingSafetyFactor):"—",N(c.ShearSafetyFactor),!c.Applicable?"Da completare":c.Passed?"Soddisfatta":"Non soddisfatta"}).ToArray(),[1.4,1,1,1.4],1));
         }
     }
 }

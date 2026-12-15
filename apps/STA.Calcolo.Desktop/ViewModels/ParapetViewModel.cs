@@ -12,21 +12,29 @@ public sealed class ParapetViewModel : ObservableObject
     private readonly IFileService files;
     private readonly IParapetReportService reports;
     private readonly ITaGecoJobService jobs;
+    private readonly ParapetJobFolders folders;
+    private TaGecoJob? importedJob;
+    private bool saving;
     private int reportRevision;
     private bool importing;
     private string importStatus="";
     private bool loading, syncingSpans, equalSpans=true, handrailEnabled=true, checkDeflection, patterns=true;
     private string supportCount="2", title="Parapetto in acciaio", status="", loadPreset="3", steelGrade="S275";
     private ParapetResult? result; private ParapetProject? calculated;
-    public ParapetViewModel(IFileService files,IParapetReportService? reports=null,ITaGecoJobService? jobs=null)
+    public ParapetViewModel(IFileService files,IParapetReportService? reports=null,ITaGecoJobService? jobs=null,ParapetJobFolders? folders=null)
     {
+        this.folders=folders??new ParapetJobFolders();
         this.files=files;this.reports=reports??new ParapetReportService();this.jobs=jobs??new TaGecoJobService();
         Job=new("Commessa","",ReportFieldChanged); ProjectName=new("Progetto","",ReportFieldChanged); Client=new("Committente","",ReportFieldChanged); DocumentCode=new("Codice documento","REL01",ReportFieldChanged);
         Height=new("Altezza parapetto h [m]","1,10",Invalidate); Spacing=new("Interasse tributario i [m]","1,20",Invalidate);
         Hk=new("Hk caratteristico [kN/m]","3",Invalidate); GammaQ=new("Coefficiente γQ","1,50",Invalidate); GammaM=new("Coefficiente γM0","1,05",Invalidate);
-        Fy=new("fy effettivo [MPa]","275",Invalidate); E=new("Modulo E [MPa]","210000",Invalidate); Limit=new("Limite δ sommità [mm]","10",Invalidate);
-        Post=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Post,same)); Handrail=new(Invalidate,same=>ParapetDesigner.Find(Build(),ParapetMember.Handrail,same));
-        OpenCommand=new(()=>Run(Open)); SaveCommand=new(()=>Run(Save)); CalculateCommand=new(()=>Run(Calculate));
+        Fy=new("fy effettivo [MPa]","275",MaterialChanged); E=new("Modulo E [MPa]","210000",Invalidate); Limit=new("Limite δ sommità [mm]","10",Invalidate);
+        // Ogni componente interroga lo stesso sagomario con le proprie azioni e le proprie scelte di sezione.
+        ParapetSectionViewModel Editor(ParapetMember member)=>new(Invalidate,
+            same=>ParapetDesigner.Find(Build(),member,same),
+            (family,onB)=>ParapetCatalog.Evaluate(Build(),member,family,onB));
+        Post=Editor(ParapetMember.Post);Handrail=Editor(ParapetMember.Handrail);
+        OpenCommand=new(()=>Run(Open)); SaveCommand=new(()=>_=SaveAsync(),()=>!saving); CalculateCommand=new(()=>Run(Calculate));
         WordCommand=new(()=>Run(Word),()=>Result is not null);
         ImportCommand=new(()=>_=ImportJobAsync(),()=>!Importing&&TaGecoJobService.ValidCode(Job.Text));
         Load(new());
@@ -47,7 +55,7 @@ public sealed class ParapetViewModel : ObservableObject
             var job=await jobs.ImportAsync(code);
             if(revision!=reportRevision){ImportStatus="Dati modificati durante l'importazione: premere di nuovo Importa.";return;}
             loading=true;
-            try{Job.Text=job.Code;ProjectName.Text=job.Project;Client.Text=job.Client;}
+            try{importedJob=job;Job.Text=job.Code;ProjectName.Text=job.Project;Client.Text=job.Client;}
             finally{loading=false;}
             Invalidate();ImportStatus=job.Client.Length==0?$"Commessa {job.Code} importata. Committente non presente in TaGeco.":$"Commessa {job.Code} importata.";
         }
@@ -85,6 +93,12 @@ public sealed class ParapetViewModel : ObservableObject
             else Invalidate();
         }
     }
+    // L’acciaio entra nei limiti di snellezza. Una classe manuale del piatto non si trasferisce a un altro fy.
+    private void MaterialChanged()
+    {
+        if(loading)return;
+        Post.ResetFlatClass();Handrail.ResetFlatClass();Invalidate();
+    }
     private static double? PresetFy(string? grade)=>grade switch {"S235"=>235,"S275"=>275,"S355"=>355,_=>null};
     // Un fy pregresso o non coerente con l'etichetta viene riaperto come personalizzato, senza modificarlo.
     private static string RestoredSteelGrade(ParapetProject p)=>p.SteelGrade is null
@@ -92,8 +106,8 @@ public sealed class ParapetViewModel : ObservableObject
         :PresetFy(p.SteelGrade)==p.Fy?p.SteelGrade:"Personalizzato";
     public string Status {get=>status;private set=>Set(ref status,value);}
     public ParapetResult? Result {get=>result;private set {Set(ref result,value);
-        Post.UpdateChecks(value?.Posts??[],calculated?.CheckTopDeflection==true?calculated.DeflectionLimit:null);
-        Handrail.UpdateChecks(value?.Handrail is { } rail?[rail]:[],null);
+        Post.UpdateChecks(value?.Posts??[],calculated?.CheckTopDeflection==true?calculated.DeflectionLimit:null,value?.PostSection);
+        Handrail.UpdateChecks(value?.Handrail is { } rail?[rail]:[],null,value?.HandrailSection);
         Changed(nameof(Rows));Changed(nameof(WeightRows));Changed(nameof(WeightNote));Changed(nameof(Notes));Changed(nameof(Outcome));WordCommand?.Refresh();}}
     public string Notes=>Result is null?"":string.Join(Environment.NewLine,Result.Notes);
     public string Outcome=>Result is null?"Completare i dati di calcolo":Result.Passed?"Verifiche elencate soddisfatte":"Verifiche non soddisfatte o da completare";
@@ -150,7 +164,7 @@ public sealed class ParapetViewModel : ObservableObject
     private static SectionInput OptionalSection(ParapetSectionViewModel field) { try{return field.Build();}catch(ArgumentException){return new();} }
     public void Load(ParapetProject p)
     {
-        reportRevision++;ImportStatus="";loading=true;
+        reportRevision++;importedJob=null;ImportStatus="";loading=true;
         try {
             Job.Text=p.JobCode;ProjectName.Text=p.ProjectName;Client.Text=p.Client;DocumentCode.Text=p.DocumentCode;
             Title=p.Title;HandrailEnabled=p.HandrailEnabled;CheckDeflection=p.CheckTopDeflection;Patterns=p.PatternLoading;EqualSpans=p.EqualSpans&&p.Spans.Distinct().Count()<=1;
@@ -165,7 +179,33 @@ public sealed class ParapetViewModel : ObservableObject
         SynchronizeSpans();Post.ClearProposals();Handrail.ClearProposals();Changed(nameof(Preview));Calculate();
     }
     private void Calculate(){var p=Build();var r=ParapetCalculator.Calculate(p);calculated=p;Result=r;Status=Outcome;}
-    private void Save(){var json=ParapetFiles.Write(Build());var path=files.Save("Progetto parapetti|*.json","parapetto.json");if(path is null)return;files.Write(path,json);Status="Progetto salvato.";}
+    /// <summary>Salva propone 00_LAVORO senza scrivere nulla fino alla conferma del nome del file.</summary>
+    public async Task SaveAsync()
+    {
+        if(saving)return;
+        saving=true;SaveCommand.Refresh();
+        try
+        {
+            string code=Job.Text.Trim();
+            // Se il campo è parziale non riproporre per errore la cartella di un'altra commessa.
+            string? directory=code.Length==0?null:"";
+            if(TaGecoJobService.ValidCode(code))
+            {
+                directory=await folders.ResolveAsync(code,importedJob)??"";
+                if(!code.Equals(Job.Text.Trim(),StringComparison.OrdinalIgnoreCase))return;
+            }
+            Run(()=>
+            {
+                // Il progetto viene letto dopo la ricerca per includere eventuali modifiche nel frattempo.
+                var json=ParapetFiles.Write(Build());
+                if(directory=="")Status="Cartella di lavoro non disponibile. Scegliere la destinazione.";
+                var path=files.Save("Progetto parapetti|*.json","parapetto.json",directory);
+                if(path is null)return;
+                files.Write(path,json);Status="Progetto salvato.";
+            });
+        }
+        finally{saving=false;SaveCommand.Refresh();}
+    }
     private void Open(){var path=files.Open("Progetto parapetti|*.json");if(path is not null)Load(ParapetFiles.Read(files.Read(path)));}
     private void Word()
     {
@@ -189,8 +229,8 @@ public sealed class ParapetResultRow(MemberCheck r,double height,double gammaQ,b
     public string Height=>post?N(height):"—";
     public string TopForceK=>post?N(r.VEd/gammaQ):"—";
     public string TopForceEd=>post?N(r.VEd):"—";
-    public string Member=>r.Name; public string V=>N(r.VEd);public string M=>N(r.MEd);public string VRd=>N(r.VRd);public string MRd=>N(r.MRd);
-    public string SafetyM=>N(r.BendingSafetyFactor);public string SafetyV=>N(r.ShearSafetyFactor);
+    public string Member=>r.Name; public string V=>N(r.VEd);public string M=>N(r.MEd);public string VRd=>N(r.VRd);public string MRd=>r.HasBendingResistance?N(r.MRd):"—";
+    public string SafetyM=>r.HasBendingResistance?N(r.BendingSafetyFactor):"—";public string SafetyV=>N(r.ShearSafetyFactor);
     // I coefficienti hanno un esito autonomo; le verifiche inattive mantengono il trattino neutro.
     private string SafetyColor(double? coefficient)=>coefficient is null?"#526778":r.Applicable&&coefficient>=1?"#1D6634":"#9A2525";
     public string SafetyMColor=>SafetyColor(r.BendingSafetyFactor);

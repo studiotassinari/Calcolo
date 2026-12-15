@@ -8,8 +8,137 @@ internal static class ParapetChecks
     {if(Math.Abs(actual-expected)>tolerance*Math.Max(1,Math.Abs(expected)))throw new Exception($"Parapetti: {actual} != {expected}");}
     private static void Check(bool ok,string message){if(!ok)throw new Exception("Parapetti: "+message);}
     private static void Reject(Action action){try{action();}catch(ArgumentException){return;}throw new Exception("Parapetti: dato errato accettato");}
+    /// <summary>Le soglie includono l'estremo superiore. Il confronto numerico usa le larghezze
+    /// di strisce orizzontali e non la formula analitica dei quattro spigoli.</summary>
+    private static double IntegratePlastic(double b,double h,double radius)
+    {
+        const int n=50000;
+        double dz=h/(2*n),sum=0;
+        for(int i=0;i<n;i++)
+        {
+            double z=(i+.5)*dz,d=Math.Max(0,z-h/2+radius);
+            sum+=2*dz*z*(b-2*radius+2*Math.Sqrt(radius*radius-d*d));
+        }
+        return sum;
+    }
+
+    private static void PlasticChecks()
+    {
+        var box=new SectionInput{Family="RHS",H=100,B=80,T=2.5};
+        var a=ParapetSections.Calculate(box,275);
+        Near(a.Analysis.WplY!.Value,IntegratePlastic(80,100,5)-IntegratePlastic(75,95,2.5),1e-6);
+        Near(a.Analysis.WplZ!.Value,IntegratePlastic(100,80,5)-IntegratePlastic(95,75,2.5),1e-6);
+        Near(a.ShapeFactor!.Value,a.Analysis.WplY.Value/a.Wy);
+        var square=ParapetSections.Calculate(new(),275);
+        Near(square.Analysis.WplY!.Value,square.Analysis.WplZ!.Value);
+        Check(a.Analysis is {Class:1,Method:BendingMethod.Plastic},"RHS plastico iniziale");
+
+        // Con fy = 235 MPa le soglie diventano intere e si possono provare entrambi i lati del confine.
+        foreach(var (limit,k) in new[]{(33,1),(38,2),(42,3)})
+        {
+            var edge=box with{B=limit+4,H=60,T=1};
+            Check(ParapetSections.Calculate(edge,235).Analysis.Class==k,"limite parete compressa");
+            Check(ParapetSections.Calculate(edge with{B=edge.B+.001},235).Analysis.Class==k+1,"oltre limite parete compressa");
+        }
+        foreach(var (limit,k) in new[]{(72,1),(83,2),(124,3)})
+        {
+            var edge=box with{B=30,H=limit+4,T=1};
+            Check(ParapetSections.Calculate(edge,235).Analysis.Class==k,"limite anima inflessa");
+            Check(ParapetSections.Calculate(edge with{H=edge.H+.001},235).Analysis.Class==k+1,"oltre limite anima inflessa");
+        }
+        foreach(var (limit,k) in new[]{(50,1),(70,2),(90,3)})
+        {
+            var chs=new SectionInput{Family="CHS",Diameter=limit,T=1};
+            var ring=ParapetSections.Calculate(chs,235);
+            Near(ring.Analysis.WplY!.Value,(Math.Pow(limit,3)-Math.Pow(limit-2,3))/6);
+            Check(ring.Analysis.Class==k&&ring.Analysis.CanUsePlastic==(k<3),"classe CHS");
+            Check(ParapetSections.Calculate(chs with{Diameter=limit+.001},235).Analysis.Class==k+1,"oltre limite CHS");
+        }
+        var thin=box with{T=2};
+        Check(ParapetSections.Calculate(thin,235).Analysis is {Class:2,Method:BendingMethod.Plastic},"classe 2 plastica");
+        Check(ParapetSections.Calculate(thin,275).Analysis is {Class:3,Method:BendingMethod.Elastic},"classe 3 elastica");
+        Check(ParapetSections.Calculate(thin with{Axis="z"},235).Analysis.Class==4,"rotazione classe 4");
+        var blocked=ParapetCalculator.Calculate(new(){Post=thin,Fy=355});
+        Check(!blocked.Posts[0].HasBendingResistance&&!blocked.Posts[0].Passed,"classe 4 lorda con MRd");
+        var h=ParapetSections.Calculate(new(){Family="H",ProfileId="HEA 100"},235);
+        Near(h.Analysis.WplY!.Value,83013.1,1e-5);Near(h.Analysis.WplZ!.Value,41140.35,1e-5);
+        var flat=new SectionInput{Family="FLAT",B=40,H=10,Axis="z"};
+        var bar=ParapetSections.Calculate(flat,275);
+        Near(bar.ShapeFactor!.Value,1.5);Near(bar.Analysis.WplZ!.Value,4000);
+        Check(!bar.Analysis.CanUsePlastic&&ParapetSections.Calculate(flat with{FlatClass=2},275).Analysis.CanUsePlastic,
+            "classe del piatto non dichiarata");
+        var manual=new SectionInput{Family="CUSTOM",SectionClass=2,LaterallyRestrained=true};
+        Check(!ParapetSections.Calculate(manual,275).Analysis.CanUsePlastic,"Wpl manuale inventato");
+        Reject(()=>ParapetSections.Calculate(manual with{WplY=500},275));
+        Near(ParapetSections.Calculate(manual with{WplY=32000},275).Analysis.Modulus,32000);
+        var effective=ParapetSections.Calculate(manual with{SectionClass=4,EffectiveProperties=true,WplY=32000},275);
+        Check(effective.Analysis.Method==BendingMethod.Effective&&effective.ShapeFactor is null,"classe 4 con Weff");
+        Near(effective.Analysis.Modulus,manual.Wy);
+
+        var p=new ParapetProject{Post=box,Handrail=box with{UsePlasticModulus=false},CheckTopDeflection=true};
+        var result=ParapetCalculator.Calculate(p);
+        var plastic=result.Posts[0];
+        Near(plastic.MRd,a.Analysis.WplY.Value*p.Fy/p.GammaM/1e6);
+        Near(plastic.ElasticMRd,a.Wy*p.Fy/p.GammaM/1e6);
+        Near(plastic.MRd/plastic.ElasticMRd,a.ShapeFactor.Value);
+        Near(result.Handrail!.MRd,plastic.ElasticMRd);
+        var elastic=ParapetCalculator.Calculate(p with{Post=box with{UsePlasticModulus=false}}).Posts[0];
+        Near(elastic.MRd,plastic.ElasticMRd);Near(elastic.MEd,plastic.MEd);Near(elastic.Deflection!.Value,plastic.Deflection!.Value);
+        // Taglio elevato: a VEd/VRd = 0,75 entrambe le resistenze sono ridotte del 25%.
+        var high=ParapetCalculator.Calculate(p with{HandrailEnabled=false,Spacing=1,Hk=.75*plastic.VRd/p.GammaQ}).Posts[0];
+        Near(high.MRd,.75*plastic.MRd);Near(high.ElasticMRd,.75*plastic.ElasticMRd);
+        var saved=ParapetFiles.Read(ParapetFiles.Write(p));
+        Check(saved.Post.UsePlasticModulus&&!saved.Handrail.UsePlasticModulus,"preferenze indipendenti perse");
+        var old=ParapetFiles.Read("""{"Post":{"Family":"SHS"},"Handrail":{"Family":"CHS"}}""");
+        Check(!old.Post.UsePlasticModulus&&!old.Handrail.UsePlasticModulus,"progetto storico convertito in plastico");
+    }
+
+    /// <summary>Confronto con celle dei tre sagomari e con un calcolo ordinario a parità di sezione.</summary>
+    private static void CatalogChecks()
+    {
+        var project=new ParapetProject { Spans=[1,1,1,1],Height=1.15,CheckTopDeflection=true,DeflectionLimit=1 };
+        foreach(var (family,rows,total,green) in new[]{("CHS",39,935,347),("SHS",28,374,145),("RHS",60,651,234)})
+        {
+            var cells=ParapetCatalog.Evaluate(project,ParapetMember.Post,family,false);
+            var sizes=cells.GroupBy(c=>(c.Major,c.Minor)).ToArray();
+            Check(sizes.Length==rows&&cells.Length==total&&cells.Count(c=>c.Supply==SupplyTime.Immediate)==green,"dimensioni sagomario "+family);
+            Check(sizes.All(g=>g.Any(c=>c.Supply==SupplyTime.Immediate)&&g.Select(c=>c.Thickness).Distinct().Count()==g.Count()),
+                "righe senza disponibilità immediata o spessori ripetuti");
+            Check(cells.All(c=>c.Passed==(c.Safety>=1)),"esito catalogo e C.S. discordanti");
+            foreach(var cell in cells.Where(c=>c.Proposal!=null&&c.Safety!=null).Where((_,i)=>i%17==0))
+            {
+                var applied=ParapetCalculator.Calculate(project with{Post=cell.Proposal!.Section});
+                double governing=applied.Posts.Min(c=>Math.Min(Math.Min(c.BendingSafetyFactor,c.ShearSafetyFactor),c.DeflectionSafetyFactor!.Value));
+                Near(cell.Safety!.Value,governing);
+            }
+            if(family=="CHS")
+            {
+                Check(!cells.Any(c=>c.Major==17.2),"verde chiaro interpretato come disponibilità immediata");
+                var d=cells.Where(c=>c.Major==21.3).ToDictionary(c=>c.Thickness,c=>c.Supply);
+                Check(d[2.6]==SupplyTime.Immediate&&d[2.3]==SupplyTime.Short&&d[2]==SupplyTime.Medium&&d[5]==SupplyTime.Medium&&d[5.6]==SupplyTime.Order,
+                    "legenda CHS o posizione delle colonne errata");
+            }
+            if(family=="SHS")
+            {
+                Check(cells.Single(c=>c.Major==40&&c.Thickness==4).Supply==SupplyTime.Immediate,"SHS 40x4");
+                Check(cells.Single(c=>c.Major==40&&c.Thickness==8) is {Safety:null,Passed:false,Warning:not null},"raggio fuori campo");
+            }
+        }
+        // Un mancorrente con lato lungo orizzontale usa b maggiore, flessione su z e preferenza elastica.
+        project=project with{Handrail=project.Handrail with{UsePlasticModulus=false}};
+        var rail=ParapetCatalog.Evaluate(project,ParapetMember.Handrail,"RHS",true)
+            .Single(c=>c.Major==80&&c.Minor==40&&c.Thickness==4);
+        var candidate=rail.Proposal!;
+        Check(candidate.Section is {B:80,H:40,Axis:"z",UsePlasticModulus:false}&&candidate.Properties.Analysis.Method==BendingMethod.Elastic,
+            "orientamento RHS o metodo del mancorrente");
+        var check=ParapetCalculator.Calculate(project with{Handrail=candidate.Section}).Handrail!;
+        Near(rail.Safety!.Value,Math.Min(check.BendingSafetyFactor,check.ShearSafetyFactor));
+    }
+
     public static void Run()
     {
+        PlasticChecks();
+        CatalogChecks();
         var p=new ParapetProject();var r=ParapetCalculator.Calculate(p);
         Near(r.Posts[0].VEd,2.7);Near(r.Posts[0].MEd,2.97);Near(r.Handrail!.MEd,.81);Near(r.Handrail.VEd,2.7);
         Near(r.Posts[0].BendingSafetyFactor,r.Posts[0].MRd/r.Posts[0].MEd);Near(r.Handrail.ShearSafetyFactor,r.Handrail.VRd/r.Handrail.VEd);

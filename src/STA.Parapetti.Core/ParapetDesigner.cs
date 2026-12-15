@@ -28,17 +28,28 @@ public static class ParapetDesigner
         var alternatives=new List<ParapetProfileProposal>();
         foreach(var section in Candidates(current).Where(s=>!sameFamily||s.Family==current.Family))
         {
-            SectionProperties properties;
-            try{properties=ParapetSections.Calculate(section,project.Fy);}catch(ArgumentException){continue;}
-            if(!properties.LocalValid||!properties.StabilityValid)continue;
-            MemberCheck[] checks=member==ParapetMember.Post
-                ? reference.Posts.Select(c=>ParapetCalculator.Check(c.Name,c.VEd,c.MEd,properties,project,
-                    c.Deflection*reference.PostSection.I/properties.I)).ToArray()
-                : [ParapetCalculator.Check("Mancorrente",reference.Handrail!.VEd,reference.Handrail.MEd,properties,project,null)];
-            if(checks.All(c=>c.Passed))alternatives.Add(new(section,properties,checks));
+            try
+            {
+                var proposal=Evaluate(project,reference,member,section);
+                if(proposal.Checks.All(c=>c.Passed))alternatives.Add(proposal);
+            }
+            catch(ArgumentException){continue;}
         }
         // Alternative distinte, ordinate per massa; l'applicazione resta un comando esplicito.
         return alternatives.OrderBy(p=>p.Mass).ThenBy(p=>p.Name,StringComparer.Ordinal).Take(count).ToArray();
+    }
+
+    /// <summary>Stessa verifica per il sagomario e la graduatoria. Per ogni famiglia si risolve la trave
+    /// una sola volta. A parità di carico lo spostamento della mensola varia come l’inverso di I.</summary>
+    internal static ParapetProfileProposal Evaluate(ParapetProject project, ParapetResult reference,
+        ParapetMember member, SectionInput section)
+    {
+        var properties=ParapetSections.Calculate(section,project.Fy);
+        MemberCheck[] checks=member==ParapetMember.Post
+            ? reference.Posts.Select(c=>ParapetCalculator.Check(c.Name,c.VEd,c.MEd,properties,project,
+                c.Deflection*reference.PostSection.I/properties.I)).ToArray()
+            : [ParapetCalculator.Check("Mancorrente",reference.Handrail!.VEd,reference.Handrail.MEd,properties,project,null)];
+        return new(section,properties,checks);
     }
 
     private static IEnumerable<SectionInput> Candidates(SectionInput current)
@@ -66,7 +77,8 @@ public static class ParapetDesigner
             {
                 // Per i piatti si conserva la posa scelta; dalle altre famiglie si adotta la posa in piano.
                 bool onEdge=current.Family=="FLAT"&&current.H>current.B;
-                yield return current with{Family="FLAT",B=onEdge?t:width,H=onEdge?width:t,T=t,Radius=0};
+                // La classe dichiarata per un piatto non si trasferisce a un’altra geometria.
+                yield return current with{Family="FLAT",FlatClass=null,B=onEdge?t:width,H=onEdge?width:t,T=t,Radius=0};
             }
         foreach(var profile in ProfileCatalog.All.Where(p=>p.Family.StartsWith("HE",StringComparison.Ordinal)))
             yield return current with{Family="H",ProfileId=profile.Id};

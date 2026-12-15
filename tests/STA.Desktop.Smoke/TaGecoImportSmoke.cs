@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -73,6 +74,42 @@ internal static class TaGecoImportSmoke
         var failedVm=new ParapetViewModel(new MemoryFileService(),jobs:new FakeJobs(_=>Task.FromException<TaGecoJob>(new HttpRequestException("offline"))));
         failedVm.Job.Text="C26048";failedVm.Client.Text="Conservare";await failedVm.ImportJobAsync();
         Check(failedVm.Client.Text=="Conservare"&&!failedVm.Importing&&failedVm.ImportStatus.Contains("non raggiungibile"),"errore di rete perde i dati");
+        await CheckSaveFolders(imported);
         Console.WriteLine("PASS TaGeco: codice esatto, GET, HTTPS, ragione sociale, errori, salvataggio e risposte obsolete");
+    }
+
+    /// <summary>Il dialogo annullato non crea file e non riutilizza il percorso di un’altra commessa.</summary>
+    private static async Task CheckSaveFolders(TaGecoJob job)
+    {
+        var root=Directory.CreateTempSubdirectory("TA-calcolo-parapetti-");
+        var folders=new ParapetJobFolders(root.FullName);
+        var year=root.CreateSubdirectory("2026");
+        var manual=year.CreateSubdirectory("C26048 - Commessa");
+        var work=manual.CreateSubdirectory("00_LAVORO");
+        var mapped=root.CreateSubdirectory("Percorso TaGeco");
+        var linked=mapped.CreateSubdirectory("00_LAVORO");
+        var other=year.CreateSubdirectory("C260489 - Codice diverso");
+        var duplicate=year.CreateSubdirectory("C26049 - Altra commessa");
+        try
+        {
+            var files=new MemoryFileService();
+            var vm=new ParapetViewModel(files,jobs:new FakeJobs(_=>Task.FromResult(job with{JobRoot=mapped.FullName})),folders:folders);
+            vm.Job.Text=" c26048 ";
+            await vm.SaveAsync();
+            Check(files.SuggestedDirectory==work.FullName,"cartella su codice inserito manualmente");
+            await vm.ImportJobAsync();await vm.SaveAsync();
+            Check(files.SuggestedDirectory==linked.FullName,"precedenza del percorso importato");
+            vm.Job.Text="C26049";await vm.SaveAsync();
+            Check(files.SuggestedDirectory==""&&files.Content.Count==0,"cartella di altra commessa o scrittura senza conferma");
+            vm.Job.Text="";await vm.SaveAsync();
+            Check(files.SuggestedDirectory is null,"cartella imposta senza commessa");
+            duplicate.MoveTo(Path.Combine(year.FullName,"C26048 - Duplicato"));
+            Check(await folders.ResolveAsync("C26048",null) is null,"scelta arbitraria fra due commesse");
+        }
+        finally
+        {
+            // Si rimuovono soltanto le directory vuote create dalla prova.
+            foreach(var dir in new[]{duplicate,other,linked,mapped,work,manual,year,root})dir.Delete();
+        }
     }
 }

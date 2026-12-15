@@ -9,7 +9,7 @@ using Microsoft.Win32;
 namespace STA.Calcolo.Desktop.Services;
 
 /// <summary>Dati generali del frontespizio, senza accesso a costi o documenti di TaGeco.</summary>
-public sealed record TaGecoJob(string Code,string Project,string Client);
+public sealed record TaGecoJob(string Code,string Project,string Client,string? JobRoot=null);
 public interface ITaGecoJobService
 {
     Task<TaGecoJob> ImportAsync(string code,CancellationToken token=default);
@@ -49,7 +49,8 @@ public sealed class TaGecoJobService(Func<Uri>? server=null,Func<bool,HttpClient
         if(!string.Equals(detail.Codice,code,StringComparison.OrdinalIgnoreCase)||string.IsNullOrWhiteSpace(detail.Oggetto))
             throw new InvalidOperationException("La scheda TaGeco non contiene i dati attesi della commessa.");
         var project=string.Join(" — ",new[]{detail.Luogo,detail.Oggetto}.Where(s=>!string.IsNullOrWhiteSpace(s)).Select(s=>s!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase));
-        return new(code,project,detail.Cliente?.RagioneSociale?.Trim()??"");
+        // Il percorso proviene solo dalla scheda letta dal server e non viene serializzato nel progetto.
+        return new(code,project,detail.Cliente?.RagioneSociale?.Trim()??"",detail.Cartella?.Percorso);
     }
     private static async Task<T> GetAsync<T>(HttpClient client,Uri address,CancellationToken token)
     {
@@ -99,5 +100,6 @@ public sealed class TaGecoJobService(Func<Uri>? server=null,Func<bool,HttpClient
     private sealed record JobChoice(int Id,string? Codice);
     private sealed record JobChoices(JobChoice[]? Righe,bool Altre);
     private sealed record ClientDetails(string? RagioneSociale);
-    private sealed record JobDetails(string? Codice,string? Oggetto,string? Luogo,ClientDetails? Cliente);
+    private sealed record JobFolder(string? Percorso);
+    private sealed record JobDetails(string? Codice,string? Oggetto,string? Luogo,ClientDetails? Cliente,JobFolder? Cartella);
 }

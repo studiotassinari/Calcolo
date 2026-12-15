@@ -58,12 +58,47 @@ internal static class ParapetSmoke
             Check(vm.Post.Family=="SHS"&&vm.Post.Field("h").Text=="40"&&vm.Handrail.Family=="FLAT"&&vm.Handrail.Field("b").Text=="40"&&vm.Handrail.Field("h").Text=="10"&&vm.Handrail.Axis=="z","sezioni indipendenti");
             Check(vm.Post.Properties.Count==2&&vm.Handrail.Properties.Count==2,"proprietà geometriche mancanti");
             Check(vm.Handrail.Properties[1].ElasticModulus=="2,667"&&vm.Handrail.Properties[1].Inertia=="5,333","unità cm³/cm⁴ errate");
+            // Le scelte dei due componenti sono indipendenti. La classe del piatto riguarda solo la posa dichiarata.
+            Check(vm.Post.UsePlastic&&vm.Handrail.UsePlastic,"spunta plastica iniziale");
+            vm.Handrail.FlatClass="2";
+            Check(vm.Result?.HandrailSection?.Analysis.Method==BendingMethod.Plastic,"piatto con classe dichiarata");
+            vm.Handrail.Axis="y";
+            Check(vm.Result?.HandrailSection?.Analysis.Class is null,"classe manuale trasferita dopo la rotazione");
+            vm.Load(new());
             render(window,"parapetti-impostazioni",1450);
             Check(((CheckBox)window.FindName("DeflectionCheck")).IsChecked==false,"checkbox SLE");
             Check(((TextBlock)window.FindName("JobCodePlaceholder")).FontStyle==FontStyles.Italic&&((TextBlock)window.FindName("JobCodePlaceholder")).Visibility==Visibility.Visible,"esempio codice non in corsivo o non visibile");
             Check(!((Button)window.FindName("ImportJobButton")).IsEnabled,"importazione attiva senza codice");
             vm.Job.Text="C26048";window.UpdateLayout();Check(((Button)window.FindName("ImportJobButton")).IsEnabled&&((TextBlock)window.FindName("JobCodePlaceholder")).Visibility==Visibility.Collapsed,"campo importazione non collegato");
             vm.Job.Text="";
+            // I rapporti usano i valori non arrotondati. Non dividere per zero se il taglio annulla entrambe le resistenze.
+            vm.Hk.Text="1000";
+            Check(vm.Post.Analysis?.MomentRatio=="—"&&vm.Post.Analysis.ModulusRatio!="—","rapporto dei momenti con resistenza nulla");
+            vm.Hk.Text="3";
+            // Il sagomario è distinto dalla graduatoria. Verificare anche la selezione su un altro componente.
+            vm.Post.DesignCommand.Execute(null);window.UpdateLayout();
+            var catalog=vm.Post.Catalog!;
+            Check(catalog.Family=="SHS"&&catalog.Matrix?.Rows.Length==28,"famiglia corrente non aperta");
+            catalog.ShowChs.Execute(null);window.UpdateLayout();
+            catalog.OnlyImmediate=true;window.UpdateLayout();
+            var green=catalog.Matrix!.Rows.SelectMany(row=>row.Cells).OfType<CatalogCellViewModel>().ToArray();
+            Check(green.Length==347&&green.All(c=>c.Profile.Supply==SupplyTime.Immediate),"filtro immediata CHS");
+            green.First(c=>!c.Profile.Passed).Select.Execute(null);
+            Check(!catalog.Apply.CanExecute(null),"profilo non verificato applicabile");
+            var good=green.First(c=>c.Profile.Passed);
+            good.Select.Execute(null);Check(catalog.Apply.CanExecute(null),"profilo verificato non selezionabile");
+            catalog.Apply.Execute(null);
+            Check(vm.Post.Family=="CHS"&&vm.Post.Catalog==null&&vm.Handrail.Family=="FLAT","applicazione CHS");
+            Check(Math.Abs(vm.Result!.Posts.Min(c=>c.BendingSafetyFactor)-good.Profile.Proposal!.BendingSafetyFactor)<1e-8,"azioni diverse dopo l'applicazione");
+            vm.Handrail.DesignCommand.Execute(null);
+            var railCatalog=vm.Handrail.Catalog!;
+            railCatalog.ShowRhs.Execute(null);railCatalog.LongSideOnB=false;
+            Check(railCatalog.Matrix!.Dimension=="h × b","rotazione matrice RHS");
+            var choice=railCatalog.Matrix.Rows.SelectMany(row=>row.Cells).First(c=>c?.Profile.Passed==true)!;
+            choice.Select.Execute(null);
+            vm.Hk.Text="2";
+            Check(!railCatalog.Apply.CanExecute(null)&&!vm.Handrail.HasCatalog,"profilo commerciale obsoleto applicabile");
+            vm.Load(new());window.UpdateLayout();
             // Il selettore vincola fy, ricalcola subito e conserva i materiali personalizzati nei file.
             var grade=(ComboBox)window.FindName("SteelGradeField");
             var fyEditor=Find<TextBox>((DependencyObject)window.FindName("FyField"))!;
@@ -104,11 +139,21 @@ internal static class ParapetSmoke
             vm.Post.DesignCommand.Execute(null);Check(vm.Post.Proposals.Count>=3,"tre alternative montante");
             window.UpdateLayout();var editor=Find<ParapetSectionView>(window)!;((FrameworkElement)editor.FindName("DesignPanel")).BringIntoView();
             render(window,"parapetti-progetto-profili",1450);
-            Check(((DataGrid)editor.FindName("PropertiesGrid")).Columns.All(c=>c.ActualWidth>=75),"colonne proprietà illeggibili");
+            // Le cinque colonne del nuovo riepilogo, compreso Wpl/Wel, dividono la stessa larghezza.
+            var headers=(System.Windows.Controls.Primitives.UniformGrid)editor.FindName("PropertyHeaders");
+            Check(headers.Columns==5&&headers.Children.Cast<FrameworkElement>().All(c=>c.ActualWidth>0&&c.DesiredSize.Width<=headers.ActualWidth/5+1),"colonne proprietà illeggibili");
+            Check(((TextBlock)editor.FindName("ElasticValue")).FontWeight==FontWeights.Normal&&
+                ((TextBlock)editor.FindName("ElasticMoment")).FontWeight==FontWeights.Normal,"confronto elastico in grassetto");
             Check(((DataGrid)editor.FindName("ProposalsGrid")).Columns[0].ActualWidth>=300,"nome proposta troncato");
             var selected=vm.Post.Proposals[1];vm.Post.SelectedProposal=selected;vm.Post.UseProfileCommand.Execute(null);
             Check(vm.Post.Build()==selected.Section&&vm.Result!.Posts.All(c=>c.Passed),"applicazione proposta");
+            // Il profilo caricato deve riprodurre sia la scelta del modulo sia il C.S. mostrato in tabella.
+            Check(vm.Result!.PostSection.Analysis.Method==selected.Proposal.Properties.Analysis.Method&&
+                Math.Abs(vm.Result.Posts.Min(c=>c.BendingSafetyFactor)-selected.Proposal.BendingSafetyFactor)<1e-8,
+                "metodo o C.S. diversi dalla proposta applicata");
             vm.Handrail.DesignCommand.Execute(null);Check(vm.Handrail.Proposals.Count>=3,"tre alternative mancorrente");
+            Check(vm.Handrail.Proposals.All(x=>x.PlasticUsed==x.Proposal.Properties.Analysis.CanUsePlastic),
+                "modulo nelle proposte del mancorrente");
             vm.Hk.Text="2";Check(vm.Handrail.Proposals.Count==0&&vm.Result is not null,"proposte obsolete dopo modifica");vm.Hk.Text="3";
             Check(vm.Post.VisibleFields.All(f=>!f.Label.Contains("Raggio"))&&vm.Post.RadiusNote.Contains("automatico"),"raggio ancora modificabile");
             Check(vm.Rows.Take(3).All(row=>row.Height=="1,1"&&row.TopForceK!="—"&&row.TopForceEd!="—"),"altezza e forza mancanti nei risultati");
