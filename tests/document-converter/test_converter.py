@@ -8,6 +8,7 @@ import convert_document as engine
 import document_structure as structure
 
 W = engine.W
+w = engine.w
 def p(value='', style=None):
     node = engine.element('p')
     if style:
@@ -33,10 +34,69 @@ class Package:
     def putxml(self, name, root): self.roots[name] = root
 
 class ConverterTests(unittest.TestCase):
+    def test_solo_livello_uno_separa_i_capitoli(self):
+        # Come negli allegati RTF: anche il titolo di livello 3 e le righe numeriche hanno vincoli di pagina.
+        start, sub, end = p('Capitolo 1', 'H1'), p('Verifiche delle sezioni', 'H3'), p('Capitolo 2', 'H1')
+        sub[0].extend([engine.element('pageBreakBefore'), engine.element('keepNext')])
+        rows = [p(f'{i} | 0.125') for i in range(160)]
+        for row in rows:
+            pp = engine.element('pPr')
+            pp.extend([engine.element('keepNext'), engine.element('keepLines'), engine.element('pageBreakBefore')])
+            row.insert(0, pp)
+        page = p('', 'H4')
+        page[-1].append(engine.element('br', type='page'))
+        rows[0][-1].extend([engine.element('br'), engine.element('br', type='page')])
+        root = document(start, sub, *rows, page, end)
+        levels = {'H1': 1, 'H3': 3, 'H4': 4}
+        for _ in range(2):
+            self.assertEqual(structure.paginate_body(root, levels, engine.element('styles')), 2)
+            self.assertEqual(len(list(root.iter(w('pageBreakBefore')))), 2)
+            self.assertEqual([structure.text(q) for q in root.iter(w('p')) if q.find('w:pPr/w:pageBreakBefore', engine.NS) is not None], ['Capitolo 1', 'Capitolo 2'])
+            self.assertFalse(any(list(q.iter(w('keepNext'))) or list(q.iter(w('keepLines'))) for q in rows))
+            self.assertEqual([node.get(w('type')) for node in root.iter(w('br'))], [None])
+            self.assertEqual(len(list(root.iter(w('p')))), 163)
+
+    def test_salto_ereditato_e_sommario(self):
+        styles = engine.element('styles')
+        parent = engine.element('style', type='paragraph', styleId='Base')
+        pp = engine.element('pPr')
+        pp.extend([engine.element('pageBreakBefore'), engine.element('keepNext'), engine.element('keepLines')])
+        parent.append(pp)
+        child = engine.element('style', type='paragraph', styleId='Calcolo')
+        child.append(engine.element('basedOn', val='Base'))
+        styles.extend([parent, child])
+        line = p('12 | 2,1 | 1,34', 'Calcolo')
+        main = document(*toc(), p('1. Opera', 'H1'), p('Controlli geometrici', 'H2'), line)
+        structure.paginate_body(main, {'H1': 1, 'H2': 2}, styles)
+        self.assertIn('Vecchia voce 99', structure.text(main))
+        self.assertTrue(all(structure.prop(line, 'w:pPr/w:' + k) == '0' for k in ('keepNext', 'keepLines', 'pageBreakBefore')))
+        self.assertEqual(len(list(styles.iter(w('keepNext')))), 1)
+
+    def test_livello_diretto_ha_precedenza_e_linee_non_si_perdono(self):
+        technical = p('Valore', 'H1')
+        technical[0].append(engine.element('outlineLvl', val=9))
+        technical[-1].append(engine.element('br', type='page'))
+        root = document(p('Capitolo', 'H1'), technical)
+        self.assertEqual(structure.paginate_body(root, {'H1': 1}, engine.element('styles')), 1)
+        self.assertEqual(structure.text(technical), 'Valore')
+        self.assertFalse(list(technical.iter(w('br'))))
+
     def test_simple_footer_fields_do_not_duplicate_cached_numbers(self):
         root = engine.element('ftr'); para = p('Pagina '); root.append(para)
         field = engine.element('fldSimple', instr=' PAGE '); field.append(p('12')[0]); para.append(field)
         self.assertEqual(engine.footer_plain(root), 'Pagina {pagina}')
+
+    def test_numero_pagina_a_destra_senza_duplicati(self):
+        # La prima tabulazione è nella definizione di stile, la seconda separa le colonne reali.
+        root = engine.element('ftr')
+        line = p('', 'Footer')
+        root.append(line)
+        tabs = engine.element('tabs')
+        tabs.append(engine.element('tab', val='right', pos='9000'))
+        line[0].append(tabs)
+        line[1].append(engine.element('tab'))
+        line.append(engine.element('fldSimple', instr=' PAGE '))
+        self.assertEqual(engine.footer_plain(root), '\t{pagina}')
 
     def test_explicit_body_outline_does_not_inherit_heading_one(self):
         package = Package(document(p('1. Verifiche', 'H1')))

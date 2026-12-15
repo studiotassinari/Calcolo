@@ -8,6 +8,8 @@ Scaricare il setup dalla [release più recente](https://github.com/studiotassina
 
 ## Avvio per sviluppatori
 
+La versione **1.12.5** aggiorna i [Parapetti](docs/PARAPETTI.md) con il filtro di disponibilità immediata e i colori per esito o reperibilità. Il [convertitore RTF/DOCX](docs/CONVERTITORE-TABELLE.md) aggiunge il cartiglio STA con anteprima e importazione da TaGeco. Nel corpo del documento i soli titoli di livello 1 forzano un cambio pagina.
+
 La versione **1.12.4** introduce nel modulo [Parapetti](docs/PARAPETTI.md) il modulo plastico, la classificazione della sezione, i sagomari commerciali CHS, SHS e RHS con C.S. e il salvataggio nella cartella di lavoro della commessa.
 
 La versione **1.12.3** aggiunge profili cavi CHS e denominazioni SHS/RHS/CHS, stima dei pesi nel programma, importazione del frontespizio da TaGeco e relazione Word aggiornata con formule native e quote delle campate.

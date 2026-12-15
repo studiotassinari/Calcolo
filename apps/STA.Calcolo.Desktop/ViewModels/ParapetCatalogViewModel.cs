@@ -12,7 +12,7 @@ public sealed class ParapetCatalogViewModel : ObservableObject
     private readonly SectionInput current;
     private CatalogCellViewModel? selected;
     private CatalogMatrix? matrix;
-    private bool longSideOnB, onlyImmediate, active=true;
+    private bool longSideOnB, onlyImmediate=true, showAvailability, active=true;
     private string family="";
     public RelayCommand ShowChs { get; }
     public RelayCommand ShowShs { get; }
@@ -33,11 +33,26 @@ public sealed class ParapetCatalogViewModel : ObservableObject
             Refresh(selected?.Profile);
         }
     }
+    /// <summary>Cambia solo lo sfondo delle celle, senza ricalcolare i profili né spostare la selezione.</summary>
+    public bool ShowAvailability
+    {
+        get=>showAvailability;
+        set
+        {
+            if(!Set(ref showAvailability,value))return;
+            Changed(nameof(Detail));
+            if(Matrix is null)return;
+            foreach(var cell in Matrix.Rows.SelectMany(row=>row.Cells))
+                cell?.SetAvailabilityColors(value);
+        }
+    }
     public string EmptyCellNote => OnlyImmediate ? "Cella vuota  fuori catalogo o non immediata" : "Cella vuota  fuori catalogo";
     public CatalogMatrix? Matrix { get=>matrix; private set { if(Set(ref matrix,value))Changed(nameof(IsOpen)); } }
     public string Heading => $"{Family}   ·   EN {(Family=="CHS"?"10210":"10219")}   ·   asse {current.Axis}   ·   {Matrix?.Rows.Length} dimensioni";
     public string Selection => selected?.Caption??"Seleziona un C.S. per vedere i dettagli del profilo.";
-    public string Detail => selected?.Info??"Il colore indica la reperibilità nel sagomario. Il numero è il C.S. minimo delle verifiche attive.";
+    public string Detail => selected?.Info??(ShowAvailability
+        ? "Lo sfondo indica la disponibilità da sagomario. Il colore del C.S. indica l’esito della verifica."
+        : "Il C.S. è il minimo delle verifiche attive. Lo sfondo indica se il profilo è verificato.");
     public CatalogCellViewModel? Selected => selected;
 
     public ParapetCatalogViewModel(SectionInput current,Func<string,bool,CatalogProfile[]> browse,Action<SectionInput> apply)
@@ -69,7 +84,7 @@ public sealed class ParapetCatalogViewModel : ObservableObject
         {
             var size=group.Key;
             string label=IsRhs?$"{N(size.Major)} × {N(size.Minor)}":N(size.Major);
-            var cells=group.ToDictionary(p=>p.Thickness,p=>new CatalogCellViewModel(p,Select));
+            var cells=group.ToDictionary(p=>p.Thickness,p=>new CatalogCellViewModel(p,Select,ShowAvailability));
             return new CatalogRow(label,thicknesses.Select(t=>cells.GetValueOrDefault(t)).ToArray());
         }).ToArray();
         string dimension=Family switch {"CHS"=>"Ø","SHS"=>"Lato",_=>LongSideOnB?"b × h":"h × b"};
@@ -96,8 +111,8 @@ public sealed class ParapetCatalogViewModel : ObservableObject
 public sealed record CatalogMatrix(string Dimension,string[] Thicknesses,CatalogRow[] Rows);
 public sealed record CatalogRow(string Size,CatalogCellViewModel?[] Cells);
 
-/// <summary>Lo sfondo riproduce le quattro classi commerciali. Il colore del testo dipende
-/// dall'esito strutturale, calcolato prima di qualsiasi arrotondamento.</summary>
+/// <summary>Il testo indica sempre l'esito strutturale prima degli arrotondamenti.
+/// Lo sfondo può indicare l'esito o una delle quattro classi commerciali del sagomario.</summary>
 public sealed class CatalogCellViewModel : ObservableObject
 {
     private bool selected;
@@ -109,14 +124,27 @@ public sealed class CatalogCellViewModel : ObservableObject
     public string Hint => Caption+Environment.NewLine+Info;
     public string Value { get; }
     public string Foreground => Profile.Safety is null?"#475463":Profile.Passed?"#103F32":"#8A181B";
-    public string Background => Profile.Supply switch
+    // La legenda della vista usa gli stessi colori. Il trattino è una verifica sospesa, non un esito negativo.
+    public const string VerifiedColor="#9AE8BC", FailedColor="#FFCCCC", PendingColor="#E4EAEE";
+    public const string ImmediateColor="#58D897", ShortColor="#BBE38A", MediumColor="#FFED80", OrderColor="#FFBE8C";
+    private bool availabilityColors;
+    public string Background => !availabilityColors
+        ? Profile.Safety is null ? PendingColor : Profile.Passed ? VerifiedColor : FailedColor
+        : Profile.Supply switch
     {
-        SupplyTime.Immediate=>"#58D897", SupplyTime.Short=>"#BBE38A",
-        SupplyTime.Medium=>"#FFED80", _=>"#FFBE8C"
+        SupplyTime.Immediate=>ImmediateColor, SupplyTime.Short=>ShortColor,
+        SupplyTime.Medium=>MediumColor, _=>OrderColor
     };
 
-    public CatalogCellViewModel(CatalogProfile profile,Action<CatalogCellViewModel> select)
+    internal void SetAvailabilityColors(bool enabled)
     {
+        availabilityColors=enabled;
+        Changed(nameof(Background));
+    }
+
+    public CatalogCellViewModel(CatalogProfile profile,Action<CatalogCellViewModel> select,bool showAvailability)
+    {
+        availabilityColors=showAvailability;
         Profile=profile;Select=new(()=>select(this));
         var it=CultureInfo.GetCultureInfo("it-IT");
         // Evitare che la stampa a tre decimali trasformi 0,9999 in una falsa verifica positiva.

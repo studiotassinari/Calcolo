@@ -79,8 +79,34 @@ internal static class ParapetSmoke
             vm.Post.DesignCommand.Execute(null);window.UpdateLayout();
             var catalog=vm.Post.Catalog!;
             Check(catalog.Family=="SHS"&&catalog.Matrix?.Rows.Length==28,"famiglia corrente non aperta");
+            // Le spunte controllano separatamente filtro e colori. I dati strutturali non devono cambiare.
+            var editor=Find<ParapetSectionView>(window)!;
+            var immediateBox=(CheckBox)editor.FindName("ImmediateOnlyCheck");
+            var availabilityBox=(CheckBox)editor.FindName("ShowAvailabilityCheck");
+            var supplyLegend=(WrapPanel)editor.FindName("SupplyLegend");
+            Check(immediateBox.IsChecked==true&&availabilityBox.IsChecked==false&&supplyLegend.Visibility==Visibility.Collapsed,
+                "impostazioni iniziali del sagomario");
+            var initialCells=catalog.Matrix!.Rows.SelectMany(row=>row.Cells).OfType<CatalogCellViewModel>().ToArray();
+            Check(initialCells.Length==145&&initialCells.All(c=>c.Profile.Supply==SupplyTime.Immediate),"filtro iniziale SHS");
+            Check(initialCells.Any(c=>c.Profile.Passed)&&initialCells.Any(c=>c.Profile.Safety!=null&&!c.Profile.Passed)&&
+                initialCells.Any(c=>c.Profile.Safety==null),"esiti di prova insufficienti");
+            Check(initialCells.All(c=>c.Background==(c.Profile.Safety==null ? CatalogCellViewModel.PendingColor :
+                c.Profile.Passed ? CatalogCellViewModel.VerifiedColor : CatalogCellViewModel.FailedColor)),"sfondo per esito");
+            var pick=initialCells.First(c=>c.Profile.Passed);
+            pick.Select.Execute(null);
+            var matrix=catalog.Matrix;
+            availabilityBox.IsChecked=true;window.UpdateLayout();
+            Check(catalog.ShowAvailability&&catalog.OnlyImmediate&&supplyLegend.Visibility==Visibility.Visible&&
+                initialCells.All(c=>c.Background==CatalogCellViewModel.ImmediateColor),"disponibilità con filtro attivo");
+            Check(catalog.Matrix==matrix&&catalog.Selected==pick&&catalog.Apply.CanExecute(null),"selezione cambiata con lo sfondo");
+            immediateBox.IsChecked=false;window.UpdateLayout();
+            var allCells=catalog.Matrix!.Rows.SelectMany(row=>row.Cells).OfType<CatalogCellViewModel>().ToArray();
+            Check(allCells.Length==374&&allCells.Select(c=>c.Background).Distinct().Count()==4,"colori commerciali SHS");
+            availabilityBox.IsChecked=false;window.UpdateLayout();
+            Check(allCells.All(c=>c.Background==(c.Profile.Safety==null ? CatalogCellViewModel.PendingColor :
+                c.Profile.Passed ? CatalogCellViewModel.VerifiedColor : CatalogCellViewModel.FailedColor)),"esiti senza filtro commerciale");
+            immediateBox.IsChecked=true;window.UpdateLayout();
             catalog.ShowChs.Execute(null);window.UpdateLayout();
-            catalog.OnlyImmediate=true;window.UpdateLayout();
             var green=catalog.Matrix!.Rows.SelectMany(row=>row.Cells).OfType<CatalogCellViewModel>().ToArray();
             Check(green.Length==347&&green.All(c=>c.Profile.Supply==SupplyTime.Immediate),"filtro immediata CHS");
             green.First(c=>!c.Profile.Passed).Select.Execute(null);
@@ -92,6 +118,7 @@ internal static class ParapetSmoke
             Check(Math.Abs(vm.Result!.Posts.Min(c=>c.BendingSafetyFactor)-good.Profile.Proposal!.BendingSafetyFactor)<1e-8,"azioni diverse dopo l'applicazione");
             vm.Handrail.DesignCommand.Execute(null);
             var railCatalog=vm.Handrail.Catalog!;
+            Check(railCatalog.OnlyImmediate&&!railCatalog.ShowAvailability,"filtri iniziali mancorrente");
             railCatalog.ShowRhs.Execute(null);railCatalog.LongSideOnB=false;
             Check(railCatalog.Matrix!.Dimension=="h × b","rotazione matrice RHS");
             var choice=railCatalog.Matrix.Rows.SelectMany(row=>row.Cells).First(c=>c?.Profile.Passed==true)!;
@@ -137,7 +164,7 @@ internal static class ParapetSmoke
             Check(vm.Result?.HandrailSection?.Name.Contains("50")==true,"sezione non ricalcolata in tempo reale");
             vm.Handrail.Restrained=true;
             vm.Post.DesignCommand.Execute(null);Check(vm.Post.Proposals.Count>=3,"tre alternative montante");
-            window.UpdateLayout();var editor=Find<ParapetSectionView>(window)!;((FrameworkElement)editor.FindName("DesignPanel")).BringIntoView();
+            window.UpdateLayout();editor=Find<ParapetSectionView>(window)!;((FrameworkElement)editor.FindName("DesignPanel")).BringIntoView();
             render(window,"parapetti-progetto-profili",1450);
             // Le cinque colonne del nuovo riepilogo, compreso Wpl/Wel, dividono la stessa larghezza.
             var headers=(System.Windows.Controls.Primitives.UniformGrid)editor.FindName("PropertyHeaders");

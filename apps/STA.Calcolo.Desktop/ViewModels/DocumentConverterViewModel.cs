@@ -30,8 +30,10 @@ public sealed class DocumentConverterViewModel : ObservableObject
     public RelayCommand CancelCommand { get; }
     public RelayCommand OpenResultCommand { get; }
 
-    public DocumentConverterViewModel(IDocumentConversionService? service = null, IDocumentConversionDialogs? dialogs = null)
+    public StaCoverViewModel Sta { get; }
+    public DocumentConverterViewModel(IDocumentConversionService? service = null, IDocumentConversionDialogs? dialogs = null, ITaGecoJobService? jobs = null)
     {
+        Sta = new(jobs ?? new TaGecoJobService(), Refresh);
         this.service = service ?? new DocumentConversionService(); this.dialogs = dialogs ?? new DocumentConversionDialogs();
         ChooseSourceCommand = new(async () => { if (!Busy && this.dialogs.Open() is { } path) await LoadAsync(path); }, Error);
         ReloadCommand = new(async () => { if (!Busy && Source.Length > 0) await LoadAsync(Source); }, Error);
@@ -61,11 +63,19 @@ public sealed class DocumentConverterViewModel : ObservableObject
     public bool Editable => !Busy;
     public bool HasCover => prepared?.HasCover == true;
     public bool CoverEditable => Editable && AddCover && !(HasCover && PreserveExistingCover);
+    // La scelta della copertina resta memorizzata se il file successivo ha già un frontespizio.
+    private bool useSta;
+    public bool UseSta { get => useSta; set { if (Set(ref useSta, value)) Refresh(); } }
+    public bool StaActive => UseSta && AddCover && !(HasCover && PreserveExistingCover);
+    public bool StaEditable => StaActive && Editable;
+    public bool SimpleEditable => CoverEditable && !UseSta;
+    public string PreviewLabel => StaActive ? "Cartiglio STA" : HasCover && PreserveExistingCover ? "Copertina originale" : AddCover ? "Copertina semplice" : "Nessuna copertina";
+    public string FooterLabel => StaActive ? "Piè di pagina dalla seconda pagina" : "Piè di pagina uguale su tutte le pagine";
     public bool TocEditable => Editable && AddToc;
-    public bool CanConvert => Editable && prepared is not null && Destination.Trim().Length > 0 && (!AddCover || (HasCover && PreserveExistingCover) || CoverTitle.Trim().Length > 0)
+    public bool CanConvert => Editable && prepared is not null && Destination.Trim().Length > 0 && (!AddCover || (HasCover && PreserveExistingCover) || (StaActive ? Sta.IsReady : CoverTitle.Trim().Length > 0))
         && TocLevels is >= 1 and <= 5 && FooterSize is >= 5 and <= 14;
-    public string CoverPreviewTitle => HasCover && PreserveExistingCover ? prepared!.Text("cover_text") : string.IsNullOrWhiteSpace(CoverTitle) ? "Titolo dell’opera" : CoverTitle;
-    public string CoverPreviewSubtitle => HasCover && PreserveExistingCover ? "" : CoverSubtitle;
+    public string CoverPreviewTitle => HasCover && PreserveExistingCover ? prepared!.Text("cover_text") : !AddCover ? "" : string.IsNullOrWhiteSpace(CoverTitle) ? "Titolo dell’opera" : CoverTitle;
+    public string CoverPreviewSubtitle => !AddCover || HasCover && PreserveExistingCover ? "" : CoverSubtitle;
     public string PreviewLeft => Expand(FooterLeft);
     public string PreviewCenter => Expand(FooterCenter);
     public string PreviewRight => Expand(FooterRight);
@@ -82,7 +92,8 @@ public sealed class DocumentConverterViewModel : ObservableObject
     }
     private void Refresh()
     {
-        foreach (var name in new[] { nameof(Editable), nameof(HasCover), nameof(CoverEditable), nameof(TocEditable), nameof(CanConvert), nameof(CoverPreviewTitle), nameof(CoverPreviewSubtitle), nameof(PreviewLeft), nameof(PreviewCenter), nameof(PreviewRight) }) Changed(name);
+        Sta.Enabled = StaEditable;
+        foreach (var name in new[] { nameof(StaActive), nameof(StaEditable), nameof(PreviewLabel), nameof(FooterLabel), nameof(SimpleEditable), nameof(Editable), nameof(HasCover), nameof(CoverEditable), nameof(TocEditable), nameof(CanConvert), nameof(CoverPreviewTitle), nameof(CoverPreviewSubtitle), nameof(PreviewLeft), nameof(PreviewCenter), nameof(PreviewRight) }) Changed(name);
         ChooseDestinationCommand?.Refresh(); CancelCommand?.Refresh(); OpenResultCommand?.Refresh();
     }
     private IProgress<DocumentConversionProgress> Reporter() => new Progress<DocumentConversionProgress>(p => { Progress = p.Percent; Status = p.Message; });
@@ -113,7 +124,7 @@ public sealed class DocumentConverterViewModel : ObservableObject
                 CoverSubtitle = split > 0 ? string.Join('\n', lines[split..]) : "";
             }
             Detail = $"{next.Tables + (next.Data["fast_tables"]?.GetValue<int>() ?? 0):N0} tabelle · {next.Pictures:N0} figure e separatori" + (next.HasToc ? " · Sommario esistente: verrà rigenerato se selezionato" : "");
-            Status = next.HasCover ? "Rilevata una copertina già presente. Puoi mantenerla o sostituirla." : "Documento pronto. Inserisci il titolo della copertina e controlla il piè di pagina.";
+            Status = next.HasCover ? "Rilevata una copertina già presente. Puoi mantenerla o sostituirla." : "Documento pronto. Controlla la prima pagina e il piè di pagina.";
             Progress = 100;
         }
         finally { Busy = false; cancellation.Dispose(); cancellation = null; }
@@ -125,7 +136,9 @@ public sealed class DocumentConverterViewModel : ObservableObject
         if (output.Equals(Path.GetFullPath(Source), StringComparison.OrdinalIgnoreCase)) throw new IOException("Scegli un nome diverso dall’originale.");
         if (!Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase)) throw new IOException("La destinazione deve avere estensione .docx.");
         if (File.Exists(output) && !dialogs.ConfirmOverwrite(output)) return;
-        var request = new DocumentConversionRequest(output, AddCover, CoverTitle, CoverSubtitle, PreserveExistingCover, AddToc, TocLevels, RemoveImages, HeadingPageBreak, FooterLeft, FooterCenter, FooterRight, FooterSize);
+        var request = new DocumentConversionRequest(output, AddCover, StaActive ? Sta.Subject : CoverTitle,
+            StaActive ? "" : CoverSubtitle, PreserveExistingCover, AddToc, TocLevels, RemoveImages, HeadingPageBreak,
+            FooterLeft, FooterCenter, FooterRight, FooterSize, StaActive ? Sta.Build() : null);
         Busy = true; Progress = 0; cancellation = new();
         try
         {

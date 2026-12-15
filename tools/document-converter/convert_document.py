@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 import rtf_tables
 import document_structure
+import sta_cover
 
 W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 R='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -140,7 +141,8 @@ def footer_plain(root):
     # Espone segnaposto modificabili e conserva i campi dinamici, ignorando i valori memorizzati.
     def field_nodes(node):
         yield node
-        if node.tag!=w('fldSimple'):
+        # Le tabulazioni di pPr sono posizioni dei tabulatori, non caratteri del testo.
+        if node.tag not in (w('fldSimple'), w('pPr')):
             for child in node: yield from field_nodes(child)
     for p in root.iter(w('p')):
         chunks=[]; field=None; showing=False
@@ -160,7 +162,10 @@ def footer_plain(root):
             elif n.tag==w('fldSimple'):
                 code=attr(n,'instr','').strip().upper()
                 chunks.append('{pagine}' if code.startswith('NUMPAGES') else '{pagina}' if code.startswith('PAGE') else '{file}' if code.startswith('FILENAME') else '')
-        result.append(''.join(chunks).strip())
+        # Una tabulazione iniziale indica la colonna destra: strip() la perdeva e duplicava PAGE a sinistra.
+        line=''.join(chunks).strip(' \r\n')
+        if line.strip():
+            result.append('\t'+line if line.startswith('{pagina}') and '\t' not in line else line)
     return '\n'.join(s for s in result if s)
 
 def inspect_docx(path):
@@ -348,6 +353,7 @@ def flatten_tables(package):
     count=0; cells_count=0; wrapped=0
     for name in list(package.files):
         if not (name.startswith('word/') and name.endswith('.xml') and name.split('/')[-1].startswith(('document','header','footer','footnotes','endnotes'))): continue
+        if name.startswith(('word/headerSTA','word/footerSTA')): continue
         root=package.xml(name)
         while True:
             tables=[t for t in root.iter(w('tbl')) if not t.findall('.//w:tbl',NS)]
@@ -415,6 +421,8 @@ def replace_footers(package,options):
             else: run_text(item)
     package.putxml(part,root)
     for sect in main.iter(w('sectPr')):
+        if any(ref.get('{'+R+'}id') in options.get('protected_footers', ()) for ref in sect.findall(w('footerReference'))):
+            continue
         for ref in list(sect.findall(w('footerReference'))): sect.remove(ref)
         for kind in ('default','even','first'):
             ref=element('footerReference',type=kind); ref.set('{'+R+'}id',rid); sect.insert(0,ref)
@@ -431,20 +439,31 @@ def convert(job):
     options=job['options']; package=Package(prepared)
     main=package.xml('word/document.xml'); levels=style_levels(package)
     progress(12,'Applicazione delle opzioni…')
-    toc_marker,cover_inserted=document_structure.configure_front(main,levels,options)
+    # Riserva esattamente una pagina nel calcolo dei numeri del sommario e del totale pagine.
+    sta = options.get('sta_cover') if options.get('add_cover') else None
+    cover_marker = 'STA' + uuid.uuid4().hex[:12]
+    front = options
+    if sta:
+        if not sta.get('subject', '').strip():
+            raise ValueError('Inserire l’oggetto del cartiglio STA.')
+        front = {**options, 'cover_title': cover_marker, 'cover_subtitle': ''}
+    toc_marker,cover_inserted=document_structure.configure_front(main,levels,front)
+    # In una riconversione la copertina STA già scelta è esclusa da ogni pulizia del corpo.
+    body = main.find(w('body'))
+    kept = document_structure.sta_table(body)
+    if kept is not None:
+        body.remove(kept)
     images,captions=remove_images(package) if options.get('remove_images') else (0,0)
     tables,cells,wrapped=flatten_tables(package)
+    # L'impaginazione precede il calcolo del sommario. Alla fine si riconvertono anche i salti riscritti da Writer.
     heading1=0
     if options.get('heading_page_break',True):
-        for p in main.iter(w('p')):
-            if level_of(p,levels)==1 and text_of(p).strip():
-                pp=p.find(w('pPr'))
-                if pp is None: pp=element('pPr'); p.insert(0,pp)
-                old=pp.find(w('pageBreakBefore'))
-                if old is None: pp.append(element('pageBreakBefore'))
-                else: old.set(w('val'),'1')
-                heading1+=1
-    replace_footers(package,{**options,'source_name':str(original)})
+        heading1=document_structure.paginate_body(main,levels,package.xml('word/styles.xml'),toc_marker)
+    if kept is not None:
+        body.insert(0,kept)
+    protected = {r.get('Id') for r in package.xml('word/_rels/document.xml.rels')
+                 if kept is not None and r.get('Target','').startswith('footerSTA')}
+    replace_footers(package,{**options,'source_name':str(original),'protected_footers':protected})
     patched=workspace/'modified.docx'; package.write(patched)
     progress(45,'Impaginazione e aggiornamento del sommario…')
     office=Office(Path(job['engine']),workspace)
@@ -475,11 +494,13 @@ def convert(job):
     # Conserva la stessa metrica anche dopo l'esportazione e alla riapertura in Word.
     normalize_table_spacing(final)
     remaining_tables=sum(1 for _ in final_main.iter(w('tbl')))
-    if remaining_tables: raise RuntimeError('Verifica finale: sono rimaste tabelle nel documento.')
+    if remaining_tables != int(kept is not None):
+        raise RuntimeError('Verifica finale: numero di tabelle inatteso nel documento.')
     # Writer può omettere il carattere nei risultati dei campi: uniforma anche PAGE e NUMPAGES.
     for name in list(final.files):
         if re.fullmatch(r'word/footer[^/]*\.xml',name):
             footer=final.xml(name)
+            if kept is not None and footer.find(w('tbl')) is not None: continue
             for run in footer.iter(w('r')):
                 rp=run.find(w('rPr'))
                 if rp is None: rp=element('rPr'); run.insert(0,rp)
@@ -492,6 +513,10 @@ def convert(job):
         settings=final.xml('word/settings.xml'); update=settings.find(w('updateFields'))
         if update is None: update=element('updateFields',val='true'); settings.append(update)
         else: update.set(w('val'),'true')
+    if options.get('heading_page_break',True):
+        document_structure.paginate_body(final_main,style_levels(final),final.xml('word/styles.xml'))
+    if sta and cover_inserted:
+        sta_cover.insert(final, Package(workspace/'TA-Template.dotx'), sta, cover_marker, output.name)
     # Il PDF di collaudo deve rappresentare il DOCX definitivo, inclusi i caratteri dei campi nel piè di pagina.
     if job.get('qa_pdf'):
         qa_input=workspace/'validated.docx'; final.write(qa_input)

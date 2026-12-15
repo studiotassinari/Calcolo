@@ -88,8 +88,26 @@ internal static class ParapetPreview
                 Capture(panel,"sagomario-"+family);
                 Console.WriteLine(family+" "+catalog.Selection+" "+catalog.Detail);
             }
+            // La prova generale usa tutte le colonne. Per il confronto SHS si parte invece dalla vista iniziale.
+            Check(catalog.OnlyImmediate&&!catalog.ShowAvailability,"filtri di apertura sagomario");
+            catalog.OnlyImmediate=false;
             ShowCatalog("RHS",100,60,60);
             catalog.ShowShs.Execute(null);ShowCatalog("SHS",80,80,28);
+            catalog.OnlyImmediate=true;
+            void CaptureShs(string name)
+            {
+                window.UpdateLayout();
+                window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ContextIdle);
+                grid.ScrollIntoView(catalog.Matrix!.Rows[0],grid.Columns[1]);
+                window.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ContextIdle);
+                window.UpdateLayout();
+                Capture(panel,name);
+            }
+            CaptureShs("shs-verifiche");
+            catalog.OnlyImmediate=false;
+            catalog.ShowAvailability=true;
+            CaptureShs("shs-disponibilita");
+            catalog.ShowAvailability=false;
             catalog.ShowChs.Execute(null);ShowCatalog("CHS",88.9,88.9,39);
             Capture(design,"sagomario-e-proposte");
             catalog.OnlyImmediate=true;window.UpdateLayout();
