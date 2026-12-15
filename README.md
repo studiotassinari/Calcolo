@@ -8,6 +8,8 @@ Scaricare il setup dalla [release più recente](https://github.com/studiotassina
 
 ## Avvio per sviluppatori
 
+La versione **1.12.4** introduce nel modulo [Parapetti](docs/PARAPETTI.md) il modulo plastico, la classificazione della sezione, i sagomari commerciali CHS, SHS e RHS con C.S. e il salvataggio nella cartella di lavoro della commessa.
+
 La versione **1.12.3** aggiunge profili cavi CHS e denominazioni SHS/RHS/CHS, stima dei pesi nel programma, importazione del frontespizio da TaGeco e relazione Word aggiornata con formule native e quote delle campate.
 
 La versione **1.12.2** aggiunge quote complessive e MRd nel disegno, riepiloghi con C.S. colorati, selezione S235/S275/S355/Personalizzato e risultati centrati con separatori.

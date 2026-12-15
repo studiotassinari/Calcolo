@@ -7,9 +7,10 @@ public sealed class FileService : IFileService
     private readonly Func<SaveFileDialog, bool?> showSave;
     public FileService(Func<SaveFileDialog, bool?>? showSave = null) => this.showSave = showSave ?? (dialog => dialog.ShowDialog());
     public string? Open(string filter) { var dialog = new OpenFileDialog { Filter = filter }; return dialog.ShowDialog() == true ? dialog.FileName : null; }
-    public string? Save(string filter, string name)
+    public string? Save(string filter, string name, string? initialDirectory = null)
     {
-        var directory = saveDirectories.GetValueOrDefault(filter);
+        // La commessa corrente ha precedenza sul percorso ricordato. Stringa vuota per ripartire da Documenti.
+        var directory = initialDirectory ?? saveDirectories.GetValueOrDefault(filter);
         if (!System.IO.Directory.Exists(directory)) directory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         var dialog = new SaveFileDialog { Filter = filter, FileName = name, InitialDirectory = directory };
         if (showSave(dialog) != true) return null;

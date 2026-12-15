@@ -47,6 +47,11 @@ public sealed record SectionInput
     public double Iz { get; init; } = 1100000;
     public double Wy { get; init; } = 27500;
     public double Wz { get; init; } = 27500;
+    // La preferenza è indipendente per ogni componente. Wpl manuali facoltativi in mm³.
+    public bool UsePlasticModulus { get; init; } = true;
+    public double? WplY { get; init; }
+    public double? WplZ { get; init; }
+    public int? FlatClass { get; init; }
     public double AvY { get; init; } = 500;
     public double AvZ { get; init; } = 500;
     public int SectionClass { get; init; } = 3;
@@ -56,16 +61,20 @@ public sealed record SectionInput
 
 /// <summary>Caratteristiche resistenti dell'asse scelto e limiti di applicabilità dichiarati.</summary>
 public sealed record SectionProperties(string Name, double Area, double Iy, double Iz, double Wy, double Wz,
-    double AvY, double AvZ, string Axis, bool LocalValid, bool StabilityValid, string Note)
+    double AvY, double AvZ, string Axis, SectionAnalysis Analysis, bool StabilityValid, string Note)
 {
+    public bool LocalValid => Analysis.Method != BendingMethod.Unavailable;
     public double I => Axis == "y" ? Iy : Iz;
+    // W rimane il modulo elastico di riferimento (efficace per il caso manuale di classe 4).
     public double W => Axis == "y" ? Wy : Wz;
+    public double? PlasticW => Axis == "y" ? Analysis.WplY : Analysis.WplZ;
+    public double? ShapeFactor => Analysis.Method == BendingMethod.Effective ? null : PlasticW / W;
     public double Av => Axis == "y" ? AvY : AvZ;
 }
 
-/// <summary>Verifica elastica della sezione; forze kN, momenti kNm, spostamenti mm. L'esito riguarda i soli controlli elencati.</summary>
+/// <summary>Verifica della sezione con il modulo applicabile alla classe; forze kN, momenti kNm, spostamenti mm. L'esito riguarda i soli controlli elencati.</summary>
 public sealed record MemberCheck(string Name, double VEd, double MEd, double VRd, double MRd, double ShearRatio,
-    double BendingRatio, double? Deflection, double? DeflectionRatio, bool Applicable)
+    double BendingRatio, double? Deflection, double? DeflectionRatio, bool Applicable, bool HasBendingResistance, double ElasticMRd, double? PlasticMRd)
 {
     /// <summary>Coefficienti resistenza/azione: una verifica è soddisfatta per C.S. ≥ 1.</summary>
     public double BendingSafetyFactor => MEd>0?MRd/MEd:MRd>0?double.PositiveInfinity:0;
@@ -88,6 +97,15 @@ public static class ParapetFiles
     {
         var p = JsonSerializer.Deserialize<ParapetProject>(json, Options) ?? throw new ArgumentException("Progetto vuoto.");
         if (p.Module != "parapetti" || p.Version != 1) throw new ArgumentException("Formato o versione del progetto parapetti non riconosciuti.");
+        // Prima di questa opzione i progetti erano elastici. Non cambiare resistenza alla riapertura.
+        using var document = JsonDocument.Parse(json);
+        SectionInput Restore(string key, SectionInput input)
+        {
+            ArgumentNullException.ThrowIfNull(input);
+            return document.RootElement.TryGetProperty(key, out var section) &&
+                section.TryGetProperty(nameof(SectionInput.UsePlasticModulus), out _) ? input : input with { UsePlasticModulus = false };
+        }
+        p = p with { Post = Restore(nameof(p.Post), p.Post), Handrail = Restore(nameof(p.Handrail), p.Handrail) };
         ParapetCalculator.Calculate(p);
         // Le geometrie pregresse a luci diverse hanno precedenza sul nuovo valore iniziale dell'opzione.
         if(p.EqualSpans&&p.Spans.Distinct().Count()>1)p=p with{EqualSpans=false};

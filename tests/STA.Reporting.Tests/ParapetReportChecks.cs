@@ -20,6 +20,11 @@ internal static class ParapetReportChecks
             using var input=zip.GetEntry("word/document.xml")!.Open();var xml=XDocument.Load(input);
             void Check(bool ok,string text){if(!ok)throw new Exception("Relazione parapetti: "+text);}
             string body=string.Concat(xml.Descendants(w+"t").Select(x=>x.Value));
+            // Il riferimento elastico e il rapporto geometrico non scompaiono quando si usa Wpl.
+            Check(body.Contains("Classificazione delle parti")&&body.Contains("Classe 1")&&body.Contains("Mel,Rd")&&
+                body.Contains("Mpl,Rd")&&!body.Contains("Verifica elastica anche"),"analisi e confronto resistenze");
+            Check(xml.Descendants(m+"f").Any(f=>f.Element(m+"num")?.Value=="Wpl"&&f.Element(m+"den")?.Value=="Wel"),
+                "rapporto Wpl/Wel non scritto come frazione Word");
             Check(xml.Descendants(m+"oMath").Count()>=5,"formule native mancanti");
             Check(xml.Descendants(m+"f").Count()>=5,"frazioni native mancanti");
             Check(xml.Descendants(m+"rad").Any(),"radice nativa mancante");

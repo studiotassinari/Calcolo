@@ -1,11 +1,51 @@
 <UserControl x:Class="STA.Calcolo.Desktop.Views.ParapetSectionView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:ui="clr-namespace:STA.Calcolo.Desktop.Controls">
+ xmlns:ui="clr-namespace:STA.Calcolo.Desktop.Controls"
+ xmlns:vm="clr-namespace:STA.Calcolo.Desktop.ViewModels">
  <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible"/>
  <DataTemplate x:Key="SectionField"><Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="115"/></Grid.ColumnDefinitions>
  <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/><TextBox Grid.Column="1" Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right"/></Grid></DataTemplate>
+ <!-- Intestazioni, classe e coefficienti delle proposte condividono l’allineamento centrale. -->
+ <Style x:Key="ProposalHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+ <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Padding" Value="4,8"/>
+ </Style>
+ <Style x:Key="ProposalText" TargetType="TextBlock">
+ <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextAlignment" Value="Center"/>
+ <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Margin" Value="2,0"/>
+ </Style>
+ <Style x:Key="ProposalMethod" TargetType="TextBlock" BasedOn="{StaticResource ProposalText}">
+ <Style.Triggers><DataTrigger Binding="{Binding PlasticUsed}" Value="True">
+ <Setter Property="Foreground" Value="#006775"/><Setter Property="FontWeight" Value="Bold"/>
+ </DataTrigger></Style.Triggers>
+ </Style>
+ <Style x:Key="ProposalSafety" TargetType="TextBlock" BasedOn="{StaticResource ProposalText}">
+ <Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#1D6634"/>
+ </Style>
+ <!-- Le caselle assenti nel sagomario restano vuote. Il clic su un C.S. mostra il dettaglio prima dell'applicazione. -->
+ <DataTemplate DataType="{x:Type vm:CatalogCellViewModel}">
+ <Button Command="{Binding Select}" ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"
+     Background="{Binding Background}" Foreground="{Binding Foreground}" Cursor="Hand" Focusable="True" Margin="0" Padding="0" BorderThickness="0">
+ <Button.Template><ControlTemplate TargetType="Button">
+ <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="2">
+ <TextBlock Text="{Binding Value}" Foreground="{TemplateBinding Foreground}" FontSize="11" FontWeight="Bold"
+     HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+ <ControlTemplate.Triggers>
+ <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#11757E"/></Trigger>
+ <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#192845"/></Trigger>
+ <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#192845"/></DataTrigger>
+ </ControlTemplate.Triggers>
+ </ControlTemplate></Button.Template></Button></DataTemplate>
+ <Style x:Key="FamilyButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+ <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#135F6E"/>
+ <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Padding" Value="8,7"/>
+ <Setter Property="Margin" Value="0,0,6,0"/>
+ </Style>
+ <Style x:Key="LegendItem" TargetType="Border">
+ <Setter Property="CornerRadius" Value="3"/><Setter Property="Padding" Value="7,3"/>
+ <Setter Property="Margin" Value="0,2,7,2"/>
+ </Style>
  </UserControl.Resources>
- <StackPanel Margin="4"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+ <StackPanel Margin="4"><Grid x:Name="SectionDetails"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
  <StackPanel>
  <ComboBox ItemsSource="{Binding Families}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Family}" Margin="0,4"/>
  <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding ProfileId}" Visibility="{Binding IsH,Converter={StaticResource Visible}}" Margin="0,4"/>
@@ -18,10 +58,50 @@
  <TextBlock Text="Asse di flessione" VerticalAlignment="Center"/><ComboBox Grid.Column="1" ItemsSource="{Binding Axes}" SelectedItem="{Binding Axis}"/></Grid>
  <StackPanel Visibility="{Binding IsCustom,Converter={StaticResource Visible}}">
  <TextBlock Text="Classe della sezione dichiarata"/><ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding SectionClass}"/>
- <CheckBox Content="Proprietà efficaci per classe 4" IsChecked="{Binding Effective}" Margin="0,8"/>
+ <!-- Senza dati efficaci confermati il coefficiente di classe 4 non viene calcolato. -->
+ <CheckBox Visibility="{Binding IsClassFour,Converter={StaticResource Visible}}" IsChecked="{Binding Effective}" Margin="0,8">
+ <TextBlock Text="Ho inserito le proprietà efficaci di classe 4, compresi i moduli Wel della sezione efficace (Weff)." TextWrapping="Wrap"/>
+ </CheckBox>
  </StackPanel>
+ <!-- Un piatto pieno non viene classificato automaticamente come una parete di tubolare. -->
+ <Grid Margin="0,3" Visibility="{Binding IsFlat,Converter={StaticResource Visible}}"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+ <TextBlock Text="Classe dichiarata del piatto" VerticalAlignment="Center"/>
+ <ComboBox Grid.Column="1" ItemsSource="{Binding FlatClasses}" SelectedItem="{Binding FlatClass}"/></Grid>
  <CheckBox IsChecked="{Binding Restrained}" Visibility="{Binding NeedsRestraint,Converter={StaticResource Visible}}" Margin="0,8">
  <TextBlock Text="Ritegno efficace contro l'instabilità flesso-torsionale" TextWrapping="Wrap"/></CheckBox>
+ <!-- L'opzione resta visibile quando un valore manca o la classe impedisce l'uso di Wpl. -->
+ <Border BorderBrush="#CFDDE2" BorderThickness="1" CornerRadius="3" Margin="0,8,0,0">
+ <StackPanel>
+ <DockPanel Background="#192845" LastChildFill="True">
+ <CheckBox x:Name="PlasticCheck" Content="Modulo plastico" IsChecked="{Binding UsePlastic}" DockPanel.Dock="Right" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="8,0,12,0" ToolTip="Usa Wpl solo nelle classi 1 e 2 se disponibile. Togli la spunta per scegliere Wel."/>
+ <TextBlock Text="Analisi della sezione" Foreground="White" FontWeight="SemiBold" Padding="10,7"/></DockPanel>
+ <StackPanel DataContext="{Binding Analysis}" TextElement.FontSize="11">
+ <WrapPanel Margin="8,6" VerticalAlignment="Center">
+ <Border Background="{Binding Tint}" Padding="7,4" CornerRadius="3" Margin="0,0,10,0">
+ <TextBlock Foreground="{Binding Ink}" FontWeight="Bold"><Run Text="{Binding Classification,Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Verdict,Mode=OneWay}"/></TextBlock></Border>
+ <TextBlock Text="{Binding Context}" VerticalAlignment="Center" Foreground="#334D61"/></WrapPanel>
+ <StackPanel Visibility="{Binding HasParts,Converter={StaticResource Visible}}">
+ <Grid Height="29" Background="#E4ECF0"><Grid.ColumnDefinitions><ColumnDefinition Width="2.45*"/><ColumnDefinition Width="1.55*"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+ <TextBlock Grid.Column="0" Text="Parte" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="7,0,0,0" FontWeight="SemiBold"/>
+ <TextBlock Grid.Column="1" Text="Misure [mm]" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+ <TextBlock Grid.Column="2" Text="{Binding RatioName}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+ <TextBlock Grid.Column="3" Text="Lim. 1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+ <TextBlock Grid.Column="4" Text="Lim. 2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+ <TextBlock Grid.Column="5" Text="Lim. 3" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+ <TextBlock Grid.Column="6" Text="Classe" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/></Grid>
+ <ItemsControl ItemsSource="{Binding Rows}"><ItemsControl.ItemTemplate><DataTemplate>
+ <Border BorderBrush="#DFE8EA" BorderThickness="0,0,0,1"><Grid Height="29"><Grid.ColumnDefinitions><ColumnDefinition Width="2.45*"/><ColumnDefinition Width="1.55*"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+ <TextBlock Grid.Column="0" Text="{Binding Part}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="7,0,0,0"/>
+ <TextBlock Grid.Column="1" Text="{Binding Dimensions}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Grid.Column="2" Text="{Binding Ratio}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+ <TextBlock Grid.Column="3" Text="{Binding First}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Grid.Column="4" Text="{Binding Second}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Grid.Column="5" Text="{Binding Third}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Grid.Column="6" Text="{Binding Class}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/></Grid></Border>
+ </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+ </StackPanel>
+ <TextBlock Text="{Binding Basis}" Foreground="#526778" Margin="8,6" TextWrapping="Wrap"/>
+ </StackPanel></StackPanel></Border>
  <Border x:Name="VerificationPanel" BorderBrush="#CFDDE2" BorderThickness="1" CornerRadius="3" Margin="0,14,0,0"><StackPanel>
  <Border Background="#192845" Padding="10,7"><TextBlock Text="Verifiche della sezione" Foreground="White" FontWeight="SemiBold"/></Border>
  <Grid Background="#E4ECF0" Margin="0" Height="30"><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
@@ -44,25 +124,144 @@
  </StackPanel>
  <StackPanel Grid.Column="1" Margin="14,0,0,0">
  <ui:ParapetSectionDrawing Section="{Binding Preview}" Height="260"/>
- <DataGrid x:Name="PropertiesGrid" ItemsSource="{Binding Properties}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" FontSize="11" Margin="0,8">
- <DataGrid.Columns><DataGridTextColumn Header="Asse" Binding="{Binding Axis}" Width="75"/>
- <DataGridTextColumn Header="Wₑₗ [cm³]" Binding="{Binding ElasticModulus}" Width="105"/>
- <DataGridTextColumn Header="I [cm⁴]" Binding="{Binding Inertia}" Width="105"/></DataGrid.Columns>
- </DataGrid>
- <TextBlock Text="Asse y orizzontale · asse z verticale&#10;Proprietà geometriche della sezione effettiva" TextWrapping="Wrap" Foreground="#526778" FontSize="11"/>
+ <!-- Una griglia uniforme mantiene allineate le proprietà anche quando si ridimensiona la finestra. -->
+ <Border x:Name="PropertiesGrid" Margin="0,8" BorderBrush="#CFDDE2" BorderThickness="1" TextElement.FontSize="11">
+ <StackPanel>
+ <UniformGrid x:Name="PropertyHeaders" Columns="5" Background="#192845" Height="33" TextElement.Foreground="White" TextElement.FontWeight="SemiBold">
+ <TextBlock Text="Asse" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Normal">W<Run BaselineAlignment="Subscript" FontSize="9" Text="{Binding Analysis.ElasticSuffix,Mode=OneWay}"/> [cm³]</TextBlock>
+ <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center">W<Run BaselineAlignment="Subscript" FontSize="9">pl</Run> [cm³]</TextBlock>
+ <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Normal">W<Run BaselineAlignment="Subscript" FontSize="9">pl</Run> / W<Run BaselineAlignment="Subscript" FontSize="9">el</Run></TextBlock>
+ <TextBlock Text="I [cm⁴]" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ </UniformGrid>
+ <ItemsControl ItemsSource="{Binding Properties}"><ItemsControl.ItemTemplate><DataTemplate>
+ <Border BorderBrush="#DFE8EA" BorderThickness="0,0,0,1">
+ <UniformGrid Columns="5" Height="32">
+ <TextBlock Text="{Binding Axis}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Text="{Binding ElasticModulus}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Text="{Binding PlasticModulus}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Text="{Binding ShapeFactor}" Foreground="#006775" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ <TextBlock Text="{Binding Inertia}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ </UniformGrid></Border>
+ </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+ </StackPanel></Border>
+ <!-- Il modulo effettivamente adottato rimane distinto dai valori geometrici disponibili. -->
+ <Border x:Name="ResistancePanel" Background="#EFF6F7" BorderBrush="#0A7883" BorderThickness="3,0,0,0" Padding="12,10" Margin="0,4" DataContext="{Binding Analysis}">
+ <Border.Style><Style TargetType="Border"><Style.Triggers>
+ <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+ </Style.Triggers></Style></Border.Style>
+ <StackPanel><TextBlock Text="Resistenza a flessione" FontWeight="SemiBold" Foreground="#192845"/>
+ <!-- La riga elastica resta sempre in tondo. Il momento plastico è indicato solo se ammesso. -->
+ <Grid Margin="0,6,0,3" TextElement.FontSize="12" TextElement.FontWeight="Normal">
+ <Grid.ColumnDefinitions><ColumnDefinition Width="1.45*"/><ColumnDefinition Width="1.65*"/><ColumnDefinition Width="62"/></Grid.ColumnDefinitions>
+ <TextBlock x:Name="ElasticValue">W<Run BaselineAlignment="Subscript" FontSize="10" Text="{Binding ElasticSuffix,Mode=OneWay}"/> = <Run Text="{Binding ElasticModulus,Mode=OneWay}"/></TextBlock>
+ <TextBlock x:Name="ElasticMoment" Grid.Column="1">M<Run BaselineAlignment="Subscript" FontSize="10" Text="{Binding ElasticMomentSuffix,Mode=OneWay}"/> = <Run Text="{Binding ElasticResistance,Mode=OneWay}"/></TextBlock>
+ <TextBlock Grid.Column="2" FontSize="11" Foreground="#435B68" Text="{Binding ElasticStatus}"/></Grid>
+ <Grid Margin="0,2,0,5" TextElement.FontSize="12">
+ <Grid.Style><Style TargetType="Grid"><Setter Property="TextElement.Foreground" Value="#526778"/>
+ <Style.Triggers><DataTrigger Binding="{Binding PlasticUsed}" Value="True">
+ <Setter Property="TextElement.FontWeight" Value="Bold"/><Setter Property="TextElement.Foreground" Value="#006775"/>
+ </DataTrigger></Style.Triggers></Style></Grid.Style>
+ <Grid.ColumnDefinitions><ColumnDefinition Width="1.45*"/><ColumnDefinition Width="1.65*"/><ColumnDefinition Width="62"/></Grid.ColumnDefinitions>
+ <TextBlock>W<Run BaselineAlignment="Subscript" FontSize="10">pl</Run> = <Run Text="{Binding PlasticModulus,Mode=OneWay}"/></TextBlock>
+ <TextBlock Grid.Column="1">M<Run BaselineAlignment="Subscript" FontSize="10">pl,Rd</Run> = <Run Text="{Binding PlasticResistance,Mode=OneWay}"/></TextBlock>
+ <TextBlock Grid.Column="2" FontSize="11" Text="{Binding PlasticStatus}"/></Grid>
+ <TextBlock Text="{Binding Detail}" Foreground="#334D61" FontSize="11" TextWrapping="Wrap"/>
+ <!-- Rapporto geometrico e rapporto dei momenti sull’asse selezionato, anche con la spunta disattivata. -->
+ <Border BorderBrush="#C4DCDD" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,7,0,0">
+ <Grid TextElement.FontSize="12" TextElement.Foreground="#192845">
+ <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+ <TextBlock x:Name="MomentRatioValue" VerticalAlignment="Center" ToolTip="Rapporto tra i momenti resistenti, disponibile se la resistenza plastica è ammessa e quella elastica è positiva.">M<Run BaselineAlignment="Subscript" FontSize="9">pl,Rd</Run> / M<Run BaselineAlignment="Subscript" FontSize="9">el,Rd</Run> = <Run FontWeight="Bold" Foreground="#006775" Text="{Binding MomentRatio,Mode=OneWay}"/></TextBlock>
+ <Border Grid.Column="1" Background="#D8ECEE" CornerRadius="3" Padding="6,3">
+ <TextBlock x:Name="ModulusRatioValue" ToolTip="Rapporto geometrico dei moduli per l’asse di flessione scelto.">W<Run BaselineAlignment="Subscript" FontSize="9">pl</Run> / W<Run BaselineAlignment="Subscript" FontSize="9">el</Run> = <Run FontWeight="Bold" Foreground="#006775" Text="{Binding ModulusRatio,Mode=OneWay}"/></TextBlock></Border>
+ </Grid></Border>
+ </StackPanel></Border>
  <TextBlock Text="Le proprietà manuali e la classe devono essere riferite all'asse principale scelto." Visibility="{Binding IsCustom,Converter={StaticResource Visible}}" Margin="0,10" TextWrapping="Wrap" FontSize="11"/>
  </StackPanel></Grid>
  <Border x:Name="DesignPanel" BorderBrush="#D8E2E4" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel>
  <WrapPanel><Button Content="Progetta profilo" Command="{Binding DesignCommand}"/>
  <CheckBox Content="Solo famiglia selezionata" IsChecked="{Binding SameFamily}" VerticalAlignment="Center" Margin="10,0"/>
- <Button Content="Usa profilo selezionato" Command="{Binding UseProfileCommand}"/></WrapPanel>
+ </WrapPanel>
+ <!-- Tre pulsanti sopra la graduatoria. La famiglia attiva si può richiudere con un secondo clic. -->
+ <Border x:Name="CatalogPanel" Visibility="{Binding HasCatalog,Converter={StaticResource Visible}}" Margin="0,5,0,10">
+ <StackPanel DataContext="{Binding Catalog}">
+ <UniformGrid Columns="3">
+ <Button Content="CHS  ·  Circolari" Command="{Binding ShowChs}">
+ <Button.Style><Style TargetType="Button" BasedOn="{StaticResource FamilyButton}"><Style.Triggers>
+ <DataTrigger Binding="{Binding Family}" Value="CHS"><Setter Property="Background" Value="#135F6E"/><Setter Property="Foreground" Value="White"/></DataTrigger>
+ </Style.Triggers></Style></Button.Style></Button>
+ <Button Content="SHS  ·  Quadrati" Command="{Binding ShowShs}">
+ <Button.Style><Style TargetType="Button" BasedOn="{StaticResource FamilyButton}"><Style.Triggers>
+ <DataTrigger Binding="{Binding Family}" Value="SHS"><Setter Property="Background" Value="#135F6E"/><Setter Property="Foreground" Value="White"/></DataTrigger>
+ </Style.Triggers></Style></Button.Style></Button>
+ <Button Content="RHS  ·  Rettangolari" Command="{Binding ShowRhs}" Margin="0">
+ <Button.Style><Style TargetType="Button" BasedOn="{StaticResource FamilyButton}"><Style.Triggers>
+ <DataTrigger Binding="{Binding Family}" Value="RHS"><Setter Property="Background" Value="#135F6E"/><Setter Property="Foreground" Value="White"/></DataTrigger>
+ </Style.Triggers></Style></Button.Style></Button></UniformGrid>
+ <Border Visibility="{Binding IsOpen,Converter={StaticResource Visible}}" Margin="0,9,0,0" BorderBrush="#C1D3D9" BorderThickness="1" CornerRadius="3">
+ <StackPanel>
+ <DockPanel Background="#192845" LastChildFill="True">
+ <TextBlock DockPanel.Dock="Right" Text="{Binding Heading}" Foreground="White" VerticalAlignment="Center" Margin="10,0" FontSize="11"/>
+ <TextBlock Text="Sagomario commerciale  ·  C.S. minimo" Foreground="White" Padding="10,8" FontWeight="SemiBold"/></DockPanel>
+ <WrapPanel Margin="8,5,4,0" TextElement.FontSize="11">
+ <Border Style="{StaticResource LegendItem}" Background="#58D897"><TextBlock Text="Immediata"/></Border>
+ <Border Style="{StaticResource LegendItem}" Background="#BBE38A"><TextBlock Text="Tempi brevi"/></Border>
+ <Border Style="{StaticResource LegendItem}" Background="#FFED80"><TextBlock Text="Tempi medi"/></Border>
+ <Border Style="{StaticResource LegendItem}" Background="#FFBE8C"><TextBlock Text="Su ordinazione"/></Border>
+ <CheckBox Content="Solo immediata" IsChecked="{Binding OnlyImmediate}" VerticalAlignment="Center" Margin="8,0"/>
+ <CheckBox Content="Lato lungo su b" IsChecked="{Binding LongSideOnB}" VerticalAlignment="Center" Margin="8,0"
+ Visibility="{Binding IsRhs,Converter={StaticResource Visible}}"/>
+ </WrapPanel>
+ <WrapPanel Margin="10,4,10,7" TextElement.FontSize="11">
+ <TextBlock Foreground="#174831" FontWeight="SemiBold" Text="C.S. ≥ 1  verificato" Margin="0,0,20,0"/>
+ <TextBlock Foreground="#8A181B" FontWeight="SemiBold" Text="C.S. &lt; 1  non verificato" Margin="0,0,20,0"/>
+ <TextBlock Foreground="#526778" Text="—  da completare" Margin="0,0,20,0"/>
+ <TextBlock Foreground="#526778" Text="{Binding EmptyCellNote}"/>
+ </WrapPanel>
+ <Border Background="#DCE8EF" Padding="4,4">
+ <TextBlock Text="Spessore t [mm]" FontWeight="SemiBold" Foreground="#192845" HorizontalAlignment="Center" FontSize="11"/></Border>
+ <ui:ParapetCatalogGrid x:Name="SupplyGrid" Matrix="{Binding Matrix}" AutoGenerateColumns="False" CanUserAddRows="False"
+ ColumnHeaderStyle="{StaticResource ProposalHeader}" FontSize="11" HeadersVisibility="Column" IsReadOnly="True"
+ Height="365" RowHeight="28" SelectionUnit="Cell" SelectionMode="Single" BorderThickness="0" CanUserSortColumns="False"
+ CanUserReorderColumns="False" CanUserResizeRows="False" EnableColumnVirtualization="True" EnableRowVirtualization="True"
+ GridLinesVisibility="All" HorizontalGridLinesBrush="#C4D3D8" VerticalGridLinesBrush="#C4D3D8" RowBackground="White" AlternatingRowBackground="#F6F9FA">
+ <DataGrid.CellStyle><Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/>
+ <Setter Property="Foreground" Value="#192845"/><Setter Property="Background" Value="Transparent"/>
+ </Style></DataGrid.CellStyle>
+ </ui:ParapetCatalogGrid>
+ <DockPanel Background="#EFF6F7" LastChildFill="True">
+ <Button DockPanel.Dock="Right" Margin="8" Content="Usa questa sezione" Command="{Binding Apply}" VerticalAlignment="Center"/>
+ <StackPanel Margin="10,7" VerticalAlignment="Center">
+ <TextBlock Text="{Binding Selection}" TextWrapping="Wrap" Foreground="#192845" FontWeight="SemiBold" FontSize="12"/>
+ <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="#334D61" Margin="0,4,0,0" FontSize="11"/>
+ </StackPanel></DockPanel>
+ </StackPanel></Border>
+ </StackPanel></Border>
+ <Button Content="Usa proposta selezionata" Command="{Binding UseProfileCommand}" HorizontalAlignment="Left"/>
  <TextBlock Text="{Binding DesignStatus}" TextWrapping="Wrap" FontSize="11" Foreground="#526778" Margin="0,6"/>
- <DataGrid x:Name="ProposalsGrid" ItemsSource="{Binding Proposals}" SelectedItem="{Binding SelectedProposal}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="205" FontSize="12">
- <DataGrid.Columns><DataGridTextColumn Header="Profilo verificato" Binding="{Binding Name}" Width="360"/>
- <DataGridTextColumn Header="Massa [kg/m]" Binding="{Binding Mass,StringFormat=F2}" Width="100"/>
- <DataGridTextColumn Header="C.S.ₘ" Binding="{Binding BendingSafetyFactor,StringFormat=F3}" Width="85"/>
- <DataGridTextColumn Header="C.S.ᵥ" Binding="{Binding ShearSafetyFactor,StringFormat=F3}" Width="85"/>
- <DataGridTextColumn Header="C.S. SLE" Binding="{Binding DeflectionSafetyFactor,StringFormat=F3,TargetNullValue=—}" Width="85"/>
+ <!-- La classe è riferita all’asse della proposta. Il rapporto geometrico non sostituisce la verifica. -->
+ <DataGrid x:Name="ProposalsGrid" ItemsSource="{Binding Proposals}" SelectedItem="{Binding SelectedProposal}" AutoGenerateColumns="False"
+ IsReadOnly="True" CanUserAddRows="False" MaxHeight="255" FontSize="12" SelectionMode="Single"
+ ColumnHeaderStyle="{StaticResource ProposalHeader}">
+ <DataGrid.CellStyle><Style TargetType="DataGridCell">
+ <Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="#192845"/>
+ <Setter Property="ToolTip" Value="{Binding Detail}"/>
+ <Style.Triggers><Trigger Property="IsSelected" Value="True">
+ <Setter Property="Background" Value="#D9EEEF"/><Setter Property="Foreground" Value="#192845"/>
+ </Trigger></Style.Triggers>
+ </Style></DataGrid.CellStyle>
+ <DataGrid.Columns>
+ <DataGridTextColumn Header="Profilo verificato" ElementStyle="{StaticResource ProposalText}" Binding="{Binding Proposal.Name}" Width="2.6*" MinWidth="300"/>
+ <DataGridTextColumn Header="Classe" ElementStyle="{StaticResource ProposalText}" Binding="{Binding Proposal.Properties.Analysis.Class,TargetNullValue=—}" Width="0.55*" MinWidth="53"/>
+ <DataGridTextColumn Header="Moduli ammessi" ElementStyle="{StaticResource ProposalText}" Binding="{Binding Allowed}" Width="1.25*" MinWidth="130"/>
+ <DataGridTextColumn Header="In uso" ElementStyle="{StaticResource ProposalMethod}" Binding="{Binding Adopted}" Width="0.78*" MinWidth="73"/>
+ <DataGridTextColumn ElementStyle="{StaticResource ProposalText}" Binding="{Binding Proposal.Properties.ShapeFactor,StringFormat=F3,TargetNullValue=—}" Width="0.75*" MinWidth="70">
+ <DataGridTextColumn.Header><TextBlock>W<Run BaselineAlignment="Subscript" FontSize="9">pl</Run> / W<Run BaselineAlignment="Subscript" FontSize="9">el</Run></TextBlock></DataGridTextColumn.Header>
+ </DataGridTextColumn>
+ <DataGridTextColumn Header="kg/m" ElementStyle="{StaticResource ProposalText}" Binding="{Binding Proposal.Mass,StringFormat=F2}" Width="0.6*" MinWidth="55"/>
+ <DataGridTextColumn Header="C.S.ₘ" ElementStyle="{StaticResource ProposalSafety}" Binding="{Binding Proposal.BendingSafetyFactor,StringFormat=F3}" Width="0.62*" MinWidth="60"/>
+ <DataGridTextColumn Header="C.S.ᵥ" ElementStyle="{StaticResource ProposalSafety}" Binding="{Binding Proposal.ShearSafetyFactor,StringFormat=F3}" Width="0.62*" MinWidth="60"/>
+ <DataGridTextColumn Header="C.S. SLE" ElementStyle="{StaticResource ProposalText}" Binding="{Binding Proposal.DeflectionSafetyFactor,StringFormat=F3,TargetNullValue=—}" Width="0.68*" MinWidth="65"/>
  </DataGrid.Columns></DataGrid>
  </StackPanel></Border></StackPanel>
 </UserControl>

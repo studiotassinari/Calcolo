@@ -112,13 +112,14 @@ public sealed class ParapetDrawing : FrameworkElement
         Line(dc,x-30,top,x-30,bottom);Line(dc,x-35,top,x-25,top);Line(dc,x-35,bottom,x-25,bottom);
         Text(dc,$"h={p.Height:0.##} m",8,(top+bottom)/2,11);
         Text(dc,"M [kNm]",axis-7,top-18,12);Text(dc,"0",axis-12,top,11);
-        Line(dc,w-184,63,w-175,63,yellow,3);
-        dc.BoldText($"MRd = {post.MRd:0.###} kNm",w-170,55,12,Ink);
+        // Se manca il modulo efficace, una linea a zero suggerirebbe una resistenza calcolata.
+        if(post.HasBendingResistance) Line(dc,w-184,63,w-175,63,yellow,3);
+        dc.BoldText(post.HasBendingResistance ? $"MRd = {post.MRd:0.###} kNm" : "MRd da determinare",w-170,55,12,Ink);
         // Il momento della mensola è lineare: nullo in testa e massimo all'incastro.
         Line(dc,axis,top,axis,bottom);Line(dc,axis,top,end,bottom,Teal,2);Line(dc,axis,bottom,end,bottom,Teal,2);
         for(int i=1;i<=9;i++){double ratio=i/10d;Line(dc,axis,top+(bottom-top)*ratio,axis+(end-axis)*ratio,top+(bottom-top)*ratio,new SolidColorBrush(Color.FromRgb(169,203,207)),1);}
         // La verticale gialla rappresenta il momento resistente della sezione, in kNm.
-        Line(dc,capacity,top-5,capacity,bottom+12,yellow,3);
+        if(post.HasBendingResistance) Line(dc,capacity,top-5,capacity,bottom+12,yellow,3);
         Text(dc,$"{post.MEd:0.###}",axis,bottom+10,13,Teal);
         Text(dc,$"MEd,max = {post.MEd:0.###} kNm",12,size.Height-24,12);
     }
