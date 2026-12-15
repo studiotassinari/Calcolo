@@ -89,14 +89,16 @@
        <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Oggetto" Style="{StaticResource StaLabel}"/>
        <TextBox x:Name="StaSubject" Style="{StaticResource StaInput}" Text="{Binding Subject, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"/></StackPanel>
       </Grid>
-         <Grid Margin="0,10,-10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="0.78*"/><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+         <Grid Margin="0,10,-10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="0.78*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.35*"/></Grid.ColumnDefinitions>
        <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Settore" Style="{StaticResource StaLabel}"/>
        <TextBox x:Name="StaDiscipline" Style="{StaticResource StaInput}" Text="{Binding Discipline, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
        <StackPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="Codice doc." ToolTip="Codice documento" Style="{StaticResource StaLabel}"/>
        <TextBox x:Name="StaDocument" Style="{StaticResource StaInput}" Text="{Binding Document, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
        <StackPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="Data (AAAAMMGG)" Style="{StaticResource StaLabel}"/>
        <TextBox x:Name="StaDate" Style="{StaticResource StaInput}" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" MaxLength="8"/></StackPanel>
-       <StackPanel Grid.Column="3" Margin="0,0,10,0"><TextBlock Text="Descrizione" Style="{StaticResource StaLabel}"/>
+       <StackPanel Grid.Column="3" Margin="0,0,10,0"><TextBlock Text="Revisione" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaRevision" Style="{StaticResource StaInput}" Text="{Binding Revision, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+       <StackPanel Grid.Column="4" Margin="0,0,10,0"><TextBlock Text="Descrizione" Style="{StaticResource StaLabel}"/>
        <TextBox x:Name="StaIssue" Style="{StaticResource StaInput}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
       </Grid>
          <Grid Margin="0,10,-10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

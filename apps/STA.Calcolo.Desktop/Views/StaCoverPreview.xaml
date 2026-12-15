@@ -17,19 +17,21 @@
      </Border>
      <Border BorderBrush="#424B54" BorderThickness="1,1,0,0" Margin="0,14,0,0">
       <StackPanel>
-     <Grid MinHeight="19"><Grid.ColumnDefinitions><ColumnDefinition Width="1413*"/><ColumnDefinition Width="5682*"/><ColumnDefinition Width="845*"/><ColumnDefinition Width="849*"/><ColumnDefinition Width="845*"/></Grid.ColumnDefinitions>
+     <Grid MinHeight="19"><Grid.ColumnDefinitions><ColumnDefinition Width="1413*"/><ColumnDefinition Width="1278*"/><ColumnDefinition Width="4404*"/><ColumnDefinition Width="845*"/><ColumnDefinition Width="849*"/><ColumnDefinition Width="845*"/></Grid.ColumnDefinitions>
       <Border Grid.Column="0" Style="{StaticResource Cell}"></Border>
       <Border Grid.Column="1" Style="{StaticResource Cell}"></Border>
       <Border Grid.Column="2" Style="{StaticResource Cell}"></Border>
       <Border Grid.Column="3" Style="{StaticResource Cell}"></Border>
       <Border Grid.Column="4" Style="{StaticResource Cell}"></Border>
+      <Border Grid.Column="5" Style="{StaticResource Cell}"></Border>
      </Grid>
-     <Grid MinHeight="25"><Grid.ColumnDefinitions><ColumnDefinition Width="1413*"/><ColumnDefinition Width="5682*"/><ColumnDefinition Width="845*"/><ColumnDefinition Width="849*"/><ColumnDefinition Width="845*"/></Grid.ColumnDefinitions>
+     <Grid MinHeight="25"><Grid.ColumnDefinitions><ColumnDefinition Width="1413*"/><ColumnDefinition Width="1278*"/><ColumnDefinition Width="4404*"/><ColumnDefinition Width="845*"/><ColumnDefinition Width="849*"/><ColumnDefinition Width="845*"/></Grid.ColumnDefinitions>
       <Border Grid.Column="0" Style="{StaticResource Cell}"><TextBlock Text="{Binding Date}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
-      <Border Grid.Column="1" Style="{StaticResource Cell}"><TextBlock Text="{Binding Issue}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
-      <Border Grid.Column="2" Style="{StaticResource Cell}"><TextBlock Text="{Binding Author}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
-      <Border Grid.Column="3" Style="{StaticResource Cell}"><TextBlock Text="{Binding Checker}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
-      <Border Grid.Column="4" Style="{StaticResource Cell}"><TextBlock Text="{Binding Approver}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
+      <Border Grid.Column="1" Style="{StaticResource Cell}"><TextBlock Text="{Binding Revision}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
+      <Border Grid.Column="2" Style="{StaticResource Cell}"><TextBlock Text="{Binding Issue}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
+      <Border Grid.Column="3" Style="{StaticResource Cell}"><TextBlock Text="{Binding Author}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
+      <Border Grid.Column="4" Style="{StaticResource Cell}"><TextBlock Text="{Binding Checker}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
+      <Border Grid.Column="5" Style="{StaticResource Cell}"><TextBlock Text="{Binding Approver}" TextAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
      </Grid>
      <Grid MinHeight="39"><Grid.ColumnDefinitions><ColumnDefinition Width="1413*"/><ColumnDefinition Width="1278*"/><ColumnDefinition Width="6943*"/></Grid.ColumnDefinitions>
       <Border Grid.Column="0" Style="{StaticResource Cell}"><TextBlock Text="{Binding Discipline}" TextAlignment="Center" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
