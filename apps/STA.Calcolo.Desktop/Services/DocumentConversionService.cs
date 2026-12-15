@@ -42,6 +42,15 @@ public sealed class DocumentConversionService : IDocumentConversionService
             remove_images = request.RemoveImages, heading_page_break = request.HeadingPageBreak,
             left = request.FooterLeft, center = request.FooterCenter, right = request.FooterRight, font_size = request.FooterSize
         });
+        // Il DOTX è quello incorporato nella distribuzione, mai un modello scelto dal file RTF di origine.
+        if (request.StaCover is { } cover && request.AddCover && !(input.HasCover && request.PreserveExistingCover))
+        {
+            var template = Path.Combine(input.Workspace, "TA-Template.dotx");
+            await using var embedded = StaCoverTemplate.Open();
+            await using var copy = File.Create(template);
+            await embedded.CopyToAsync(copy, token);
+            options!["sta_cover"] = JsonSerializer.SerializeToNode(cover, JsonSerializerOptions.Web);
+        }
         var data = await RunAsync(new JsonObject { ["action"] = "convert", ["input"] = input.Input, ["prepared"] = input.Data["prepared"]!.GetValue<string>(),
             ["workspace"] = input.Workspace, ["engine"] = engine, ["output"] = output, ["fast_tables"] = input.Data["fast_tables"]?.GetValue<int>() ?? 0, ["options"] = options }, progress, token);
         return new(output, data["tables_converted"]!.GetValue<int>(), data["images_removed"]!.GetValue<int>(), data["captions_removed"]!.GetValue<int>(), data["output_bytes"]!.GetValue<long>());

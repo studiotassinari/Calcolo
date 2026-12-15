@@ -44,6 +44,10 @@
  <Setter Property="CornerRadius" Value="3"/><Setter Property="Padding" Value="7,3"/>
  <Setter Property="Margin" Value="0,2,7,2"/>
  </Style>
+ <Style x:Key="OutcomeLegend" TargetType="Border" BasedOn="{StaticResource LegendItem}">
+ <Style.Triggers><DataTrigger Binding="{Binding ShowAvailability}" Value="True">
+ <Setter Property="Background" Value="Transparent"/></DataTrigger></Style.Triggers>
+ </Style>
  </UserControl.Resources>
  <StackPanel Margin="4"><Grid x:Name="SectionDetails"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
  <StackPanel>
@@ -203,20 +207,32 @@
  <DockPanel Background="#192845" LastChildFill="True">
  <TextBlock DockPanel.Dock="Right" Text="{Binding Heading}" Foreground="White" VerticalAlignment="Center" Margin="10,0" FontSize="11"/>
  <TextBlock Text="Sagomario commerciale  ·  C.S. minimo" Foreground="White" Padding="10,8" FontWeight="SemiBold"/></DockPanel>
- <WrapPanel Margin="8,5,4,0" TextElement.FontSize="11">
- <Border Style="{StaticResource LegendItem}" Background="#58D897"><TextBlock Text="Immediata"/></Border>
- <Border Style="{StaticResource LegendItem}" Background="#BBE38A"><TextBlock Text="Tempi brevi"/></Border>
- <Border Style="{StaticResource LegendItem}" Background="#FFED80"><TextBlock Text="Tempi medi"/></Border>
- <Border Style="{StaticResource LegendItem}" Background="#FFBE8C"><TextBlock Text="Su ordinazione"/></Border>
- <CheckBox Content="Solo immediata" IsChecked="{Binding OnlyImmediate}" VerticalAlignment="Center" Margin="8,0"/>
- <CheckBox Content="Lato lungo su b" IsChecked="{Binding LongSideOnB}" VerticalAlignment="Center" Margin="8,0"
+ <!-- Filtro e modalità di colore sono indipendenti e rimangono nella stessa posizione. -->
+ <WrapPanel Margin="10,8,6,2" TextElement.FontSize="12">
+ <CheckBox x:Name="ImmediateOnlyCheck" Content="Solo immediata" IsChecked="{Binding OnlyImmediate}" VerticalAlignment="Center" Margin="0,3,20,3"
+ ToolTip="Mostra solo i profili con disponibilità immediata nel sagomario."/>
+ <CheckBox x:Name="ShowAvailabilityCheck" Content="Mostra disponibilità" IsChecked="{Binding ShowAvailability}" VerticalAlignment="Center" Margin="0,3,20,3"
+ ToolTip="Colora le celle in base alla reperibilità commerciale. Per vedere tutti i tempi di fornitura, togli la spunta a Solo immediata."/>
+ <CheckBox Content="Lato lungo su b" IsChecked="{Binding LongSideOnB}" VerticalAlignment="Center" Margin="0,3,20,3"
  Visibility="{Binding IsRhs,Converter={StaticResource Visible}}"/>
  </WrapPanel>
- <WrapPanel Margin="10,4,10,7" TextElement.FontSize="11">
- <TextBlock Foreground="#174831" FontWeight="SemiBold" Text="C.S. ≥ 1  verificato" Margin="0,0,20,0"/>
- <TextBlock Foreground="#8A181B" FontWeight="SemiBold" Text="C.S. &lt; 1  non verificato" Margin="0,0,20,0"/>
- <TextBlock Foreground="#526778" Text="—  da completare" Margin="0,0,20,0"/>
- <TextBlock Foreground="#526778" Text="{Binding EmptyCellNote}"/>
+ <WrapPanel Margin="10,2,6,6" TextElement.FontSize="11">
+ <WrapPanel x:Name="SupplyLegend" Visibility="{Binding ShowAvailability,Converter={StaticResource Visible}}">
+ <Border Style="{StaticResource LegendItem}" Background="{Binding Source={x:Static vm:CatalogCellViewModel.ImmediateColor}}"><TextBlock Text="Immediata"/></Border>
+ <Border Style="{StaticResource LegendItem}" Background="{Binding Source={x:Static vm:CatalogCellViewModel.ShortColor}}"><TextBlock Text="Tempi brevi"/></Border>
+ <Border Style="{StaticResource LegendItem}" Background="{Binding Source={x:Static vm:CatalogCellViewModel.MediumColor}}"><TextBlock Text="Tempi medi"/></Border>
+ <Border Style="{StaticResource LegendItem}" Background="{Binding Source={x:Static vm:CatalogCellViewModel.OrderColor}}"><TextBlock Text="Su ordinazione"/></Border>
+ </WrapPanel>
+ <Border><Border.Style><Style TargetType="Border" BasedOn="{StaticResource OutcomeLegend}">
+ <Setter Property="Background" Value="{Binding Source={x:Static vm:CatalogCellViewModel.VerifiedColor}}"/></Style></Border.Style>
+ <TextBlock Foreground="#103F32" FontWeight="SemiBold" Text="C.S. ≥ 1  verificato"/></Border>
+ <Border><Border.Style><Style TargetType="Border" BasedOn="{StaticResource OutcomeLegend}">
+ <Setter Property="Background" Value="{Binding Source={x:Static vm:CatalogCellViewModel.FailedColor}}"/></Style></Border.Style>
+ <TextBlock Foreground="#8A181B" FontWeight="SemiBold" Text="C.S. &lt; 1  non verificato"/></Border>
+ <Border><Border.Style><Style TargetType="Border" BasedOn="{StaticResource OutcomeLegend}">
+ <Setter Property="Background" Value="{Binding Source={x:Static vm:CatalogCellViewModel.PendingColor}}"/></Style></Border.Style>
+ <TextBlock Foreground="#475463" Text="—  da completare"/></Border>
+ <TextBlock Foreground="#526778" VerticalAlignment="Center" Margin="6,0,0,0" Text="{Binding EmptyCellNote}"/>
  </WrapPanel>
  <Border Background="#DCE8EF" Padding="4,4">
  <TextBlock Text="Spessore t [mm]" FontWeight="SemiBold" Foreground="#192845" HorizontalAlignment="Center" FontSize="11"/></Border>

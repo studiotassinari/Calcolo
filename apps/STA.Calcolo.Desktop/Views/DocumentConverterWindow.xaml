@@ -1,6 +1,6 @@
 <Window x:Class="STA.Calcolo.Desktop.Views.DocumentConverterWindow"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Convertitore tabelle per RTF/DOCX · TA-Calcolo" Width="1180" Height="920" MinWidth="850" MinHeight="650"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:STA.Calcolo.Desktop.Views"
+ Title="Convertitore tabelle per RTF/DOCX · TA-Calcolo" Width="1360" Height="970" MinWidth="850" MinHeight="650"
  Background="#F3F6F6" Foreground="#192845" WindowStartupLocation="CenterOwner">
  <Window.Resources><ResourceDictionary>
   <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Themes/Tassinari.xaml"/></ResourceDictionary.MergedDictionaries>
@@ -8,11 +8,23 @@
   <Style x:Key="Section" TargetType="TextBlock"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,14,0,8"/></Style>
   <Style x:Key="Hint" TargetType="TextBlock"><Setter Property="Foreground" Value="#526778"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="12"/></Style>
   <Style x:Key="Editor" TargetType="TextBox"><Setter Property="AcceptsReturn" Value="True"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalScrollBarVisibility" Value="Auto"/><Setter Property="MinHeight" Value="66"/><Setter Property="Padding" Value="8"/></Style>
+  <!-- Il cartiglio disabilitato rimane leggibile e non riceve input da tastiera o mouse. -->
+  <Style x:Key="StaInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+   <Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="7,5"/>
+   <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Background" Value="#E8ECEE"/><Setter Property="Foreground" Value="#68777F"/><Setter Property="BorderBrush" Value="#D2DADD"/></Trigger></Style.Triggers>
+  </Style>
+  <Style x:Key="StaLabel" TargetType="TextBlock">
+   <Setter Property="Margin" Value="0,0,0,4"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontWeight" Value="Medium"/>
+   <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#68777F"/></Trigger></Style.Triggers>
+  </Style>
+  <Style x:Key="WhenSimple" TargetType="StackPanel">
+   <Style.Triggers><DataTrigger Binding="{Binding StaActive}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+  </Style>
  </ResourceDictionary></Window.Resources>
- <DockPanel Margin="26" Background="#F3F6F6">
+ <DockPanel Margin="22" Background="#F3F6F6">
   <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
    <TextBlock Text="Convertitore tabelle per RTF/DOCX" FontSize="27" FontWeight="SemiBold"/>
-   <TextBlock Text="Utility per allegati alle relazioni di calcolo" Foreground="#526778" FontSize="15" Margin="0,4,0,0"/>
+   <TextBlock Text="Allegati alle relazioni di calcolo" Foreground="#526778" FontSize="15" Margin="0,4,0,0"/>
   </StackPanel>
   <Border DockPanel.Dock="Bottom" BorderBrush="#D6E0E2" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,12,0,0">
    <StackPanel><ProgressBar Value="{Binding Progress, Mode=OneWay}" Height="6" Maximum="100" Margin="0,0,0,10"/>
@@ -25,41 +37,106 @@
   </Border>
   <ScrollViewer x:Name="ConverterScroll" VerticalScrollBarVisibility="Auto">
    <StackPanel Margin="0,0,12,0">
-    <TextBlock Text="File di origine" FontWeight="SemiBold" Margin="0,0,0,5"/>
-    <DockPanel IsEnabled="{Binding Editable}"><Button DockPanel.Dock="Right" Content="Sfoglia…" Command="{Binding ChooseSourceCommand}"/><Button DockPanel.Dock="Right" Content="Rileggi" Command="{Binding ReloadCommand}"/><TextBox x:Name="SourcePath" Text="{Binding Source, Mode=OneWay}" IsReadOnly="True" VerticalContentAlignment="Center"/></DockPanel>
-    <TextBlock Text="Salva il risultato in" FontWeight="SemiBold" Margin="0,10,0,5"/>
-    <DockPanel IsEnabled="{Binding Editable}"><Button DockPanel.Dock="Right" Content="Sfoglia…" Command="{Binding ChooseDestinationCommand}"/><TextBox x:Name="OutputPath" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/></DockPanel>
-    <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
-    <Border Background="#E4EFF0" CornerRadius="4" Padding="12" Margin="0,14,0,0"><TextBlock Text="Tabelle → testo allineato con | e righe di trattini · Courier New 5,5 · L’originale resta invariato e Word rimane libero." TextWrapping="Wrap"/></Border>
-    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
-     <StackPanel Grid.Column="0" Margin="0,0,22,0">
-      <TextBlock Text="Copertina e sommario" Style="{StaticResource Section}"/>
-      <CheckBox Content="Inserisci una copertina prima del capitolo 1" IsChecked="{Binding AddCover}" IsEnabled="{Binding Editable}"/>
-      <CheckBox Content="Mantieni la copertina già presente nel file" IsChecked="{Binding PreserveExistingCover}" Visibility="{Binding HasCover, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding Editable}" Margin="0,8,0,0"/>
-      <StackPanel IsEnabled="{Binding CoverEditable}">
-       <TextBlock Text="Titolo dell’opera (obbligatorio per la nuova copertina)" Margin="0,10,0,4"/>
-       <TextBox x:Name="CoverTitle" Style="{StaticResource Editor}" Text="{Binding CoverTitle, UpdateSourceTrigger=PropertyChanged}"/>
-       <TextBlock Text="Sottotitolo" Margin="0,8,0,4"/>
-       <TextBox Style="{StaticResource Editor}" Text="{Binding CoverSubtitle, UpdateSourceTrigger=PropertyChanged}"/>
-      </StackPanel>
-      <WrapPanel Margin="0,12,0,0"><CheckBox Content="Inserisci / rigenera il sommario Word" IsChecked="{Binding AddToc}" IsEnabled="{Binding Editable}" VerticalAlignment="Center"/><TextBlock Text="Livelli" VerticalAlignment="Center" Margin="16,0,5,0"/><ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding TocLevels}" IsEnabled="{Binding TocEditable}" Width="55"/></WrapPanel>
-      <TextBlock Text="Il sommario viene aggiornato dopo la conversione e rimane aggiornabile in Word." Style="{StaticResource Hint}" Margin="0,5,0,0"/>
-      <CheckBox Content="Nuova pagina per i titoli di livello 1" IsChecked="{Binding HeadingPageBreak}" IsEnabled="{Binding Editable}" Margin="0,10,0,0"/>
-     </StackPanel>
-     <StackPanel Grid.Column="1">
-      <TextBlock Text="Anteprima copertina" Style="{StaticResource Section}"/>
-      <Border Background="White" BorderBrush="#CBD6DA" BorderThickness="1" Height="290" Padding="18" Opacity="0.95">
-       <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding CoverPreviewTitle}" FontSize="16" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
-        <TextBlock Text="{Binding CoverPreviewSubtitle}" FontSize="14" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,20,0,0"/>
-       </StackPanel>
-      </Border>
-      <TextBlock Text="Anteprima indicativa. Il titolo viene centrato nella prima pagina." Style="{StaticResource Hint}" Margin="0,6,0,0"/>
-     </StackPanel>
+    <Grid IsEnabled="{Binding Editable}">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="141"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+     <TextBlock Text="File di origine" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,0,6"/>
+     <TextBox Grid.Column="1" x:Name="SourcePath" Text="{Binding Source, Mode=OneWay}" IsReadOnly="True" Background="White" Margin="0,0,8,6"/>
+     <Button Grid.Column="2" Content="Sfoglia…" Command="{Binding ChooseSourceCommand}"/>
+     <Button Grid.Column="3" Content="Rileggi" Command="{Binding ReloadCommand}" Margin="0,0,0,6"/>
+     <TextBlock Grid.Row="1" Text="Salva il risultato in" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,0,6"/>
+     <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="OutputPath" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,6"/>
+     <Button Grid.Row="1" Grid.Column="3" Content="Sfoglia…" Command="{Binding ChooseDestinationCommand}" Margin="0,0,0,6"/>
     </Grid>
+    <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" Margin="141,0,0,8"/>
+    <Border Style="{StaticResource Panel}" Margin="0,4,0,8">
+     <StackPanel>
+      <WrapPanel>
+       <TextBlock Text="Prima pagina" FontSize="18" FontWeight="SemiBold" Margin="0,0,24,0" VerticalAlignment="Center"/>
+       <CheckBox Content="Inserisci copertina" IsChecked="{Binding AddCover}" IsEnabled="{Binding Editable}" VerticalAlignment="Center" Margin="0,0,20,0"/>
+       <CheckBox x:Name="StaToggle" Content="Cartiglio STA" FontWeight="Bold" Foreground="#135F6E" IsChecked="{Binding UseSta}" IsEnabled="{Binding CoverEditable}" VerticalAlignment="Center" Margin="0,0,20,0"/>
+       <CheckBox Content="Mantieni la copertina originale" IsChecked="{Binding PreserveExistingCover}" Visibility="{Binding HasCover, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding Editable}" VerticalAlignment="Center"/>
+      </WrapPanel>
+      <Grid Margin="0,14,0,0">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <StackPanel>
+        <StackPanel Style="{StaticResource WhenSimple}" IsEnabled="{Binding SimpleEditable}" Margin="0,0,0,12">
+         <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,10,0"><TextBlock Text="Titolo dell’opera" Style="{StaticResource StaLabel}"/>
+           <TextBox x:Name="CoverTitle" Style="{StaticResource Editor}" Text="{Binding CoverTitle, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+          <StackPanel Grid.Column="1"><TextBlock Text="Sottotitolo" Style="{StaticResource StaLabel}"/>
+           <TextBox Style="{StaticResource Editor}" Text="{Binding CoverSubtitle, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+         </Grid>
+        </StackPanel>
+        <StackPanel x:Name="StaFields" DataContext="{Binding Sta}" IsEnabled="{Binding Enabled}">
+         <TextBlock Text="Codice commessa" Style="{StaticResource StaLabel}"/>
+         <DockPanel LastChildFill="True">
+          <TextBlock Text="Importa da TaGeco" Style="{StaticResource StaLabel}" VerticalAlignment="Center" Margin="0,0,14,0" FontWeight="SemiBold"/>
+          <Button DockPanel.Dock="Right" Content="Importa" Command="{Binding ImportCommand}" Margin="8,0,0,0" MinWidth="86"/>
+          <Grid>
+           <TextBox x:Name="StaJob" Style="{StaticResource StaInput}" CharacterCasing="Upper" Text="{Binding Job, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Codice commessa" ToolTip="Codice commessa"/>
+           <TextBlock Text="C26XXX" FontStyle="Italic" Foreground="#697984" Margin="9,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Job}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+          </Grid>
+         </DockPanel>
+         <TextBlock Text="{Binding Hint}" Visibility="{Binding Enabled, Converter={StaticResource VisibleWhenTrue}}" Foreground="#135F6E" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+         <Grid Margin="0,10,-10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="1.55*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Progetto" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaProject" Style="{StaticResource StaInput}" Text="{Binding Project, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" MinHeight="52"/></StackPanel>
+       <StackPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="Committente" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaClient" Style="{StaticResource StaInput}" Text="{Binding Client, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" MinHeight="52"/></StackPanel>
+      </Grid>
+         <Grid Margin="0,10,-10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Oggetto" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaSubject" Style="{StaticResource StaInput}" Text="{Binding Subject, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"/></StackPanel>
+      </Grid>
+         <Grid Margin="0,10,-10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="0.78*"/><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+       <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Settore" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaDiscipline" Style="{StaticResource StaInput}" Text="{Binding Discipline, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+       <StackPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="Codice doc." ToolTip="Codice documento" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaDocument" Style="{StaticResource StaInput}" Text="{Binding Document, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+       <StackPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="Data (AAAAMMGG)" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaDate" Style="{StaticResource StaInput}" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" MaxLength="8"/></StackPanel>
+       <StackPanel Grid.Column="3" Margin="0,0,10,0"><TextBlock Text="Descrizione" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaIssue" Style="{StaticResource StaInput}" Text="{Binding Issue, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+      </Grid>
+         <Grid Margin="0,10,-10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Redatto da" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaAuthor" Style="{StaticResource StaInput}" Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+       <StackPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="Verificato da" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaChecker" Style="{StaticResource StaInput}" Text="{Binding Checker, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+       <StackPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="Approvato da" Style="{StaticResource StaLabel}"/>
+       <TextBox x:Name="StaApprover" Style="{StaticResource StaInput}" Text="{Binding Approver, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+      </Grid>
+        </StackPanel>
+       </StackPanel>
+       <StackPanel Grid.Column="2">
+        <DockPanel Margin="0,0,0,9">
+         <TextBlock Text="{Binding PreviewLabel}" DockPanel.Dock="Right" Foreground="#135F6E" VerticalAlignment="Center"/>
+         <TextBlock Text="Anteprima" FontWeight="SemiBold" FontSize="15"/>
+        </DockPanel>
+        <local:StaCoverPreview Visibility="{Binding StaActive, Converter={StaticResource VisibleWhenTrue}}"/>
+        <StackPanel Style="{StaticResource WhenSimple}">
+         <Border Background="White" BorderBrush="#CBD6DA" BorderThickness="1" MinHeight="300" Padding="22">
+          <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding CoverPreviewTitle}" FontSize="16" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
+           <TextBlock Text="{Binding CoverPreviewSubtitle}" FontSize="14" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,20,0,0"/>
+          </StackPanel>
+         </Border>
+         <TextBlock Text="Seleziona Cartiglio STA per usare la prima pagina del modello TA." Style="{StaticResource Hint}" Margin="0,7,0,0"/>
+        </StackPanel>
+       </StackPanel>
+      </Grid>
+     </StackPanel>
+    </Border>
+    <TextBlock Text="Sommario e capitoli" Style="{StaticResource Section}"/>
+    <WrapPanel>
+     <CheckBox Content="Inserisci / rigenera il sommario Word" IsChecked="{Binding AddToc}" IsEnabled="{Binding Editable}" VerticalAlignment="Center"/>
+     <TextBlock Text="Livelli" VerticalAlignment="Center" Margin="16,0,5,0"/><ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding TocLevels}" IsEnabled="{Binding TocEditable}" Width="55"/>
+     <CheckBox Content="Nuova pagina solo per i titoli di livello 1" IsChecked="{Binding HeadingPageBreak}" IsEnabled="{Binding Editable}" Margin="24,0,0,0" VerticalAlignment="Center"/>
+    </WrapPanel>
     <TextBlock Text="Figure e descrizioni" Style="{StaticResource Section}"/>
     <CheckBox Content="Elimina figure e relative descrizioni" IsChecked="{Binding RemoveImages}" IsEnabled="{Binding Editable}"/>
-    <TextBlock Text="Comprende le righe «Geometria», «Diagramma verifica…» e «Sezioni lorde». Conserva i titoli tecnici come «Geometria delle campate»." Style="{StaticResource Hint}" Margin="0,5,0,0"/>
-    <TextBlock Text="Piè di pagina uguale su tutte le pagine" Style="{StaticResource Section}"/>
+    <TextBlock Text="Le tabelle del documento vengono convertite in testo allineato. Il logo del cartiglio STA viene conservato." Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+    <TextBlock Text="{Binding FooterLabel}" Style="{StaticResource Section}"/>
     <WrapPanel IsEnabled="{Binding Editable}" Margin="0,0,0,8"><TextBlock Text="Parti da" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Footers}" SelectedItem="{Binding SelectedFooter}" DisplayMemberPath="Label" Width="245"/><TextBlock Text="Arial" VerticalAlignment="Center" Margin="20,0,8,0"/><ComboBox ItemsSource="{Binding FooterSizes}" SelectedItem="{Binding FooterSize}" Width="60"/><TextBlock Text="pt" VerticalAlignment="Center" Margin="6,0,0,0"/></WrapPanel>
     <Grid IsEnabled="{Binding Editable}"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
      <StackPanel Margin="0,0,8,0"><TextBlock Text="Sinistra" Margin="0,0,0,4"/><TextBox Style="{StaticResource Editor}" Text="{Binding FooterLeft, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>

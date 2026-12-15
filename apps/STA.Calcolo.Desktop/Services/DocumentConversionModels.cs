@@ -13,7 +13,11 @@ public sealed record DocumentInspection(string Input, string Workspace, DateTime
 /// <summary>Opzioni esplicite dell'utente; dimensioni dei caratteri espresse in punti.</summary>
 public sealed record DocumentConversionRequest(string Output, bool AddCover, string CoverTitle, string CoverSubtitle,
     bool PreserveExistingCover, bool AddToc, int TocLevels, bool RemoveImages, bool HeadingPageBreak,
-    string FooterLeft, string FooterCenter, string FooterRight, double FooterSize);
+    string FooterLeft, string FooterCenter, string FooterRight, double FooterSize, StaCoverData? StaCover = null);
+
+/// <summary>Valori del solo frontespizio STA. Le tre sigle restano indipendenti anche se il modello le inizializza tutte a STA.</summary>
+public sealed record StaCoverData(string Job, string Project, string Client, string Subject, string Discipline,
+    string Document, string Date, string Issue, string Author, string Checker, string Approver);
 public sealed record DocumentConversionProgress(int Percent, string Message);
 public sealed record DocumentConversionResult(string Output, int Tables, int Images, int Captions, long Bytes);
 

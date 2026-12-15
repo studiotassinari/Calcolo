@@ -87,7 +87,11 @@ I dati dimensionali e i colori derivano dai sagomari commerciali della Fondazion
 | SHS | Quadri EN 10219, p. 3 | 28 | 374 | 145 |
 | RHS | Rettangolari EN 10219, pp. 3–7 | 60 | 651 | 234 |
 
-Lo sfondo indica disponibilità immediata (verde intenso), tempi brevi (verde chiaro), tempi medi (giallo) o materiale su ordinazione (arancio). **Solo immediata** nasconde le altre combinazioni. Il numero mostra il minimo tra C.S.ₘ, C.S.ᵥ ed eventuale C.S. SLE per tutti gli elementi del componente. Il calcolo usa lo stesso inviluppo, la stessa classe e la stessa preferenza di modulo della verifica ordinaria. Un trattino indica una verifica da completare, per esempio per classe 4 o per raggi fuori dal campo geometrico.
+All’apertura **Solo immediata** è selezionato e **Mostra disponibilità** è disattivato. Lo sfondo è verde chiaro per un profilo verificato, rosso chiaro per uno non verificato e grigio per una verifica da completare. Le celle vuote indicano combinazioni assenti o filtrate.
+
+**Mostra disponibilità** colora gli sfondi secondo il sagomario commerciale, mantenendo l’esito nel colore del C.S. e la selezione corrente. Per confrontare disponibilità immediata, tempi brevi, tempi medi e materiale su ordinazione, togliere la spunta a **Solo immediata**. I due comandi sono indipendenti.
+
+Il numero mostra il minimo tra C.S.ₘ, C.S.ᵥ ed eventuale C.S. SLE per tutti gli elementi del componente. Il calcolo usa lo stesso inviluppo, la stessa classe e la stessa preferenza di modulo della verifica ordinaria. Un trattino indica una verifica da completare, per esempio per classe 4 o per raggi fuori dal campo geometrico.
 
 Selezionando una cella si leggono disponibilità, esito e dettagli, compresa la motivazione dei casi sospesi. **Usa questa sezione** applica il profilo verificato al solo componente attivo. Una variazione dei dati cancella la precedente ricerca, così da impedire di applicare un profilo valutato per altre azioni.
 

@@ -21,6 +21,25 @@ internal static class DocumentConverterIntegration
             using var reader = new StreamReader(zip.GetEntry("word/document.xml")!.Open());
             var xml = await reader.ReadToEndAsync();
             if (xml.Contains("<w:tbl>") || !xml.Contains("TOC ")) throw new Exception("Documento finale non convertito o sommario assente.");
+            // Il cartiglio è l'unica tabella ammessa nel corpo finale. Verifica anche le tre sigle distinte e il logo.
+            string staPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, "test-cartiglio-" + Guid.NewGuid().ToString("N") + ".docx");
+            try
+            {
+                var values = new StaCoverData("C26001", "Edificio di prova", "Committente di prova",
+                    "Relazione di Calcolo Fasciolo dei Calcoli", "STR", "REL01", "20261215", "EMISSIONE", "AA", "BB", "CC");
+                await service.ConvertAsync(inspection, request with { Output = staPath, StaCover = values, PreserveExistingCover = false }, progress, CancellationToken.None);
+                using var sta = ZipFile.OpenRead(staPath);
+                using var document = sta.GetEntry("word/document.xml")!.Open();
+                var root = System.Xml.Linq.XDocument.Load(document);
+                System.Xml.Linq.XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+                var table = root.Descendants(w + "tbl").Single();
+                var cells = table.Descendants(w + "tc").Select(c => c.Value).ToList();
+                if (!new[] { values.Job, values.Client, values.Project, values.Subject, "AA", "BB", "CC" }.All(cells.Contains)
+                    || !table.Descendants(w + "drawing").Any() || !sta.Entries.Any(e => e.FullName.StartsWith("word/media/STA")))
+                    throw new Exception("Cartiglio TA incompleto o logo eliminato.");
+                Console.WriteLine("PASS prima pagina TA con dati e logo conservati dopo la conversione");
+            }
+            finally { if (File.Exists(staPath)) File.Delete(staPath); }
             byte[] after = SHA256.HashData(await File.ReadAllBytesAsync(input));
             if (!before.SequenceEqual(after)) throw new Exception("Originale modificato.");
             // Una copia preparata non deve mascherare modifiche apportate in seguito all'originale.

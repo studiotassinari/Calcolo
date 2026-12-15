@@ -25,6 +25,12 @@ internal static class DocumentConverterSmoke
         }
         public void Release(DocumentInspection input) { }
     }
+    // Nessuna lettura di commesse reali per le prove e le immagini di esempio.
+    private sealed class FakeJobs : ITaGecoJobService
+    {
+        public Task<TaGecoJob> ImportAsync(string code, CancellationToken token = default)
+            => Task.FromResult(new TaGecoJob(code, "Ravenna — Adeguamento strutturale della palestra comunale", "Comune di Ravenna"));
+    }
     private sealed class FakeDialogs : IDocumentConversionDialogs
     {
         public string? Open() => null;
@@ -44,11 +50,11 @@ internal static class DocumentConverterSmoke
         source.Switch.Level = SourceLevels.Error; source.Listeners.Add(errors);
         try
         {
-            var service = new FakeService(); var vm = new DocumentConverterViewModel(service, new FakeDialogs());
+            var service = new FakeService(); var vm = new DocumentConverterViewModel(service, new FakeDialogs(), new FakeJobs());
             Check(vm.AddCover && vm.AddToc && vm.RemoveImages && vm.HeadingPageBreak && !vm.CanConvert, "Opzioni iniziali convertitore errate");
-            string input = Path.GetFullPath("artifacts/originale.docx"); vm.LoadAsync(input).GetAwaiter().GetResult();
-            Check(vm.Destination == Path.Combine(Path.GetDirectoryName(input)!, "originale - convertito.docx") && !vm.CanConvert, "Destinazione predefinita o obbligo titolo errati");
-            vm.CoverTitle = "EDIFICIO PUBBLICO DI PROVA\nCORPO D";
+            string input = @"D:\Lavori\Esempio\Relazione di calcolo.rtf"; vm.LoadAsync(input).GetAwaiter().GetResult();
+            Check(vm.Destination == Path.Combine(Path.GetDirectoryName(input)!, "Relazione di calcolo - convertito.docx") && !vm.CanConvert, "Destinazione predefinita o obbligo titolo errati");
+            vm.CoverTitle = "ADEGUAMENTO STRUTTURALE\nDELLA PALESTRA COMUNALE";
             vm.FooterRight = "Pagina {pagina} di {pagine}";
             Check(vm.CanConvert && vm.PreviewRight == "Pagina 1 di 100", "Anteprima o abilitazione conversione errata");
             var window = new DocumentConverterWindow { DataContext = vm }; render(window, "convertitore-tabelle", 1180);
@@ -58,8 +64,37 @@ internal static class DocumentConverterSmoke
             ((ScrollViewer)window.FindName("ConverterScroll")).ScrollToTop(); render(window, "convertitore-compatto", 880);
             vm.ConvertAsync().GetAwaiter().GetResult();
             Check(service.Last is { AddCover: true, AddToc: true, RemoveImages: true, TocLevels: 3 } && vm.Status.Contains("tabelle convertite") && vm.OpenResultCommand.CanExecute(null), "Opzioni non trasmesse o risultato mancante");
+            var fields = (StackPanel)window.FindName("StaFields");
+            Check(!fields.IsEnabled && service.Last!.StaCover is null && vm.SimpleEditable, "Cartiglio attivato senza consenso");
+            render(window, "convertitore-semplice", 1360);
+            vm.UseSta = true;
+            Check(!vm.Sta.ImportCommand.CanExecute(null) && vm.Sta.Subject == "Relazione di Calcolo Fasciolo dei Calcoli", "Valori iniziali STA errati");
+            vm.Sta.Job = "C26001";
+            vm.Sta.ImportAsync().GetAwaiter().GetResult();
+            Check(vm.Sta.Client == "Comune di Ravenna" && vm.Sta.Project.StartsWith("Ravenna") && vm.CanConvert, "Importazione incompleta");
+            vm.ConvertAsync().GetAwaiter().GetResult();
+            Check(service.Last!.StaCover is { Job: "C26001", Discipline: "STR", Document: "REL01", Issue: "EMISSIONE" }, "Cartiglio non trasmesso");
+            vm.Sta.Subject = "";
+            Check(!vm.CanConvert, "Oggetto vuoto non rilevato");
+            vm.Sta.Subject = "Relazione di Calcolo Fasciolo dei Calcoli";
+            vm.Sta.Date = "20260231";
+            Check(!vm.CanConvert, "Data impossibile accettata");
+            vm.Sta.Date = DateTime.Today.ToString("yyyyMMdd");
+            vm.AddCover = false;
+            Check(!vm.StaActive && !vm.Sta.ImportCommand.CanExecute(null), "Cartiglio senza copertina");
+            vm.AddCover = true;
+            vm.LoadAsync(input).GetAwaiter().GetResult();
+            render(window, "convertitore-sta", 1360);
+            Check(fields.IsEnabled && !vm.SimpleEditable && vm.CanConvert, "Campi STA non accessibili");
+            render(window, "convertitore-sta-compatto", 880);
+            vm.UseSta = false;
+            vm.CoverTitle = "ADEGUAMENTO STRUTTURALE\nDELLA PALESTRA COMUNALE";
+            render(window, "convertitore-grigio", 1360);
+            Check(!fields.IsEnabled && vm.Sta.Job == "C26001", "Dati persi disattivando il cartiglio");
+            vm.UseSta = true;
             service.Cover = true; vm.LoadAsync(input).GetAwaiter().GetResult();
             Check(vm.HasCover && vm.PreserveExistingCover && !vm.CoverEditable && vm.CanConvert, "Copertina preesistente non riconosciuta");
+            Check(!vm.StaActive && !vm.Sta.Enabled, "Il cartiglio deve rispettare la conservazione della prima pagina");
             vm.PreserveExistingCover = false; Check(vm.CoverEditable && vm.CoverTitle.Contains("CORPO D"), "Copertina non modificabile");
             window.Close();
             // Si rimuove il contesto WPF solo durante l'attesa simulata per poter verificare la cancellazione.

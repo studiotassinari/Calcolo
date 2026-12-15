@@ -37,6 +37,28 @@ internal static class Program
             testApp.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/STA.Calcolo.Desktop;component/Themes/Tassinari.xaml", UriKind.Relative) });
             if(args[0]=="--parapetti-tageco")ParapetPreview.RunTaGeco();else if(args[0]=="--parapetti-chs")ParapetPreview.RunChs();else if(args[0]=="--parapetti-preview")ParapetPreview.Run();else ParapetSmoke.Run(Render); testApp.Shutdown(); return 0;
         }
+        // Anteprima mirata del convertitore senza aprire le altre finestre della suite.
+        if (args is ["--convertitore"])
+        {
+            var test = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            test.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/STA.Calcolo.Desktop;component/Themes/Tassinari.xaml", UriKind.Relative) });
+            System.IO.Directory.CreateDirectory("artifacts");
+            DocumentConverterSmoke.Run((window, name, width) =>
+            {
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = -16000;
+                window.Top = -16000;
+                window.ShowInTaskbar = false;
+                window.ShowActivated = false;
+                window.Width = width;
+                window.Height = 970;
+                window.Show();
+                window.UpdateLayout();
+                Capture((FrameworkElement)window.Content, name);
+            });
+            test.Shutdown();
+            return 0;
+        }
         CheckSaveDirectories();
         // Nome visibile del programma: collegamenti delle vecchie installazioni e descrizione dell'eseguibile.
         ShortcutSmoke.Run();
