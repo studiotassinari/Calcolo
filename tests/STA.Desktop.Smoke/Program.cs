@@ -30,6 +30,19 @@ internal static class Program
     static int Main(string[] args)
     {
         if (args is ["--document-engine", var input, var output]) return DocumentConverterIntegration.RunAsync(input, output).GetAwaiter().GetResult();
+        // Anteprima interattiva del modulo reale senza chiudere la sessione dell'utente già aperta.
+        if (args is ["--murature-preview"] or ["--murature-preview", _])
+        {
+            var previewApp = new System.Windows.Application();
+            previewApp.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/STA.Calcolo.Desktop;component/Themes/Tassinari.xaml", UriKind.Relative) });
+            var previewWindow = new WallBendingWindow(new FileService()) { Title = "TA-Calcolo · Murature · Collaudo Word" };
+            if (args.Length == 2)
+            {
+                using var project = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(args[1]));
+                previewWindow.DataContext = new WallBendingSession { Input = project.RootElement.GetProperty("input").GetRawText(), SourceName = System.IO.Path.GetFileName(args[1]) };
+            }
+            return previewApp.Run(previewWindow);
+        }
         // Il collaudo mirato crea soltanto la finestra del nuovo modulo, fuori dallo schermo.
         if (args is ["--parapetti"] or ["--parapetti-preview"] or ["--parapetti-chs"] or ["--parapetti-tageco"])
         {

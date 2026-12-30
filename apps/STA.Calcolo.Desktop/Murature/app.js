@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),fmt=(v,d=3)=>Number.isFinite(v)?v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state=Murature.defaults(),lastResult=null;
+let state=Murature.defaults(),lastResult=null,sourceName="",appVersion="";
 const loadLabels={n1:'N₁ · Carico dall’alto',upperFloor:'Solaio superiore',nRight:'N₂d · Solaio a destra',nLeft:'N₂s · Solaio a sinistra'};
 // Mantiene riconoscibile la combinazione applicata anche dopo un ritocco manuale di N.
 function loadSource(key){const d=state.loadDefinitions?.[key];if(!d)return '';const r=Carichi.calculate(d);return Math.abs(state[key]-r.selected.N)<1e-8?r.label+' · A = '+fmt(r.area,3)+' m²':'Valore modificato manualmente · definizione conservata';}
@@ -39,7 +39,7 @@ function update(){
  const defined=activeDefinedLoads(),nonSlu=defined.some(key=>state.loadDefinitions[key].combination!=='slu');
  $('loadCombinationNote').hidden=defined.length===0;
  $('loadCombinationNote').textContent=defined.map(key=>loadLabels[key]+': '+loadSource(key)).join(' · ')+(nonSlu?' — Confronto della capacità con i carichi selezionati. La scelta non costituisce una verifica SLE o sismica completa.':'');
- window.chrome?.webview?.postMessage({action:'edit',input:state});
+ window.chrome?.webview?.postMessage({action:'edit',input:state,sourceName});
  try{const r=Murature.calculate(state);lastResult=r;const g=r.governing;
  $('geometryReadout').innerHTML=`<small>Area resistente / snellezza</small><b>${fmt(r.A,3)} m² <span style="font-size:16px">· λ = ${fmt(r.lambda,3)}</span></b>`;
  $('materialReadout').innerHTML=`<small>f<sub>d</sub> = f / (FC · γM)</small><b>${fmt(r.fd,4)} MPa</b><small>${fmt(state.fm,3)} / (${fmt(state.fc,2)} · ${fmt(state.gammaM,2)})</small>`;
@@ -54,53 +54,12 @@ function update(){
  $('weightNote').textContent=`${state.selfWeight?'Peso proprio di progetto aggiunto: '+fmt(r.W,3)+' kN.':'Peso proprio della parete escluso: attivarlo se non già incluso nei carichi.'} Alle due estremità si conserva cautelativamente e₁ = |eₛ| + eₐ; alla base non si assume il ricentraggio. Il controllo di mezzeria usa e₂ = max(e₁/2 + |eᵥ|, eₐ).`;
  const sel=r.sections.find(x=>x.id===state.selectedSection);drawNode(r);drawPhi(r,sel);
  $('steps').innerHTML=`<div class="step"><h3>Carichi ed eccentricità</h3><p>N in testa = ${fmt(r.N,3)} kN</p><p>${state.actionMode==='node'?`N₁ = ${fmt(r.n1,3)} kN<br>N₂d = ${fmt(r.right.N,3)} kN · N₂s = ${fmt(r.left.N,3)} kN`:'Risultante N ed eₛ inserite direttamente'}</p><p>M<sub>s</sub> = ${fmt(r.moment,4)} kN m</p><p>eₛ = M<sub>s</sub> / N = <b>${fmt(r.es*100,4)} cm</b></p>${state.n1Mode==='assembled'&&state.floors===2?`<p>Peso superiore SLU = ${fmt(r.upperWeight,3)} kN</p>`:''}</div><div class="step"><h3>Eccentricità convenzionali</h3><p>eₐ = h/200 = ${fmt(r.ea*100,4)} cm</p><p>Mᵥ = q L h²/8 = ${fmt(r.Mv,4)} kN m</p><p>eᵥ = Mᵥ / N<sub>mez</sub> = ${fmt(r.ev*100,4)} cm</p><p>e₁ = |eₛ| + eₐ = ${fmt(r.e1*100,4)} cm</p><p>e₂ = max(e₁/2 + |eᵥ|; eₐ) = ${fmt(r.e2*100,4)} cm</p><p>Limite 0,33t = ${fmt(r.limit*100,3)} cm</p></div><div class="step"><h3>Resistenza · ${sel.name.toLowerCase()}</h3><p>λ = ρ h/t = ${fmt(r.lambda,4)}</p><p>m = 6e/t = ${fmt(sel.m,4)}</p><p>φ = ${fmt(sel.phi,6)}${sel.estimated?' (stima estrapolata)':''}</p><p>A = t · L = ${fmt(r.A,4)} m²</p><p>f<sub>d</sub> = f/(FC · γM) = ${fmt(r.fd,6)} MPa</p><p>NRd = φ · f<sub>d</sub> · A · 1000 = <b>${fmt(sel.NRd,3)} kN</b></p></div>`;
- $('print').disabled=false;$('save').disabled=false;
- }catch(e){lastResult=null;$('estimateNote').hidden=true;$('summary').innerHTML=`<p class="error" role="alert">${esc(e.message)} Risultati sospesi.</p>`;$('results').textContent='Completare o correggere i dati di input.';$('steps').textContent='';$('weightNote').textContent='';for(const id of ['geometryReadout','materialReadout','rightReadout','leftReadout','topLoadReadout'])if($(id))$(id).textContent='—';for(const id of ['nodeDiagram','phiDiagram'])$(id).innerHTML='<div class="empty-diagram">Schema sospeso: dati incompleti o non validi.</div>';for(const id of ['nodeFormula','phiFormula','caseTag'])$(id).textContent='';$('print').disabled=true;$('save').disabled=true;}
+ $('print').disabled=false;$('save').disabled=false;MuratureWord.available(true);
+ }catch(e){lastResult=null;$('estimateNote').hidden=true;$('summary').innerHTML=`<p class="error" role="alert">${esc(e.message)} Risultati sospesi.</p>`;$('results').textContent='Completare o correggere i dati di input.';$('steps').textContent='';$('weightNote').textContent='';for(const id of ['geometryReadout','materialReadout','rightReadout','leftReadout','topLoadReadout'])if($(id))$(id).textContent='—';for(const id of ['nodeDiagram','phiDiagram'])$(id).innerHTML='<div class="empty-diagram">Schema sospeso: dati incompleti o non validi.</div>';for(const id of ['nodeFormula','phiFormula','caseTag'])$(id).textContent='';$('print').disabled=true;$('save').disabled=true;MuratureWord.available(false);}
 }
-function drawNode(r){
- const cx=290,half=57,scale=114/r.t,xL=cx-half,xR=cx+half;
- const txt=(x,y,text,attr='')=>`<text x="${x}" y="${y}" ${attr}>${text}</text>`;
- const arrow=(x,y1,y2,color)=>`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${color}" stroke-width="2.5"/><path d="M${x-5},${y2-9} L${x},${y2} L${x+5},${y2-9}" fill="none" stroke="${color}" stroke-width="2.5"/>`;
- const dim=(x1,x2,y,label)=>`<path d="M${x1},${y-7} v14 M${x1},${y} H${x2} M${x2},${y-7} v14" fill="none" stroke="#738999"/>${txt((x1+x2)/2,y-10,label,'text-anchor="middle"')}`;
- let s=`<svg viewBox="0 0 580 390" role="img" aria-label="Schema aggiornato della parete, dei solai e delle eccentricità"><defs><pattern id="wallHatch" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#dae4eb" stroke-width="1"/></pattern></defs><rect x="${xL}" y="164" width="114" height="154" fill="url(#wallHatch)" stroke="#55758a" stroke-width="1.7"/>`;
- const upper=r.hasTopLoad;
- if(upper){const xx=cx+state.d1/100*scale;if(state.floors===2)s+=`<rect x="${xx-45}" y="33" width="90" height="109" fill="#eef3f6" stroke="#55758a" stroke-width="1.7"/>`;s+=arrow(xx,48,120,'#173e59')+txt(xx+12,61,'N₁')+txt(30,35,`N₁ = ${fmt(r.n1,2)} kN`)+dim(Math.min(cx,xx),Math.max(cx,xx),153,`d₁ = ${fmt(state.d1,2)} cm`);}
- const floor=(side,N)=>{const right=side==='right',start=right?xR:35,width=right?198:xL-35,dx=cx+(right?1:-1)*half/3;let a=`<rect x="${start}" y="165" width="${width}" height="49" fill="#edf3f7" stroke="#758b9b"/>`+txt(right?450:120,192,'solaio','text-anchor="middle"');
-  a+=arrow(dx,170,241,'#b94721')+txt(right?xR+14:60,230,`${right?'N₂d':'N₂s'} = ${fmt(N,2)} kN`,'class="accent"');
-  const y=right?249:285,dep=N===0?0:26*N/Math.max(r.right.N,r.left.N);const path=right?`M${xL},${y} H${xR} V${y+dep} Z`:`M${xL},${y} H${xR} L${xL},${y+dep} Z`;a+=`<path d="${path}" fill="#b9472117" stroke="#b94721" stroke-width="1"/>`;
-  for(let i=1;i<10;i++){let x=xL+i*114/10,d=dep*(right?i/10:1-i/10);a+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+d}" stroke="#bd6d50"/>`;}
-  a+=txt(right?xR+14:45,y+18,`d₂${right?'d':'s'} = ${right?'+':'−'}${fmt(state.t/6,2)} cm`,'class="soft"');return a;
- };
- if(state.actionMode==='node'){if(state.sides!=='left')s+=floor('right',r.right.N);if(state.sides!=='right')s+=floor('left',r.left.N);}
- else{s+=arrow(cx+Math.max(-half*1.5,Math.min(half*1.5,r.es*scale)),65,153,'#b94721')+txt(38,40,`N = ${fmt(r.N,2)} kN`)+txt(38,63,`eₛ = ${fmt(r.es*100,3)} cm`);}
- s+=`<line x1="${cx}" y1="20" x2="${cx}" y2="338" stroke="#7992a4" stroke-dasharray="6 5"/>`;
- const ex=cx+Math.max(-half*1.5,Math.min(half*1.5,r.es*scale));s+=`<line x1="${ex}" y1="302" x2="${ex}" y2="340" stroke="#126b5b" stroke-width="2"/>`+dim(xL,xR,358,`t = ${fmt(state.t,1)} cm`)+txt(38,381,`Risultante: N = ${fmt(r.N,3)} kN · eₛ = ${fmt(r.es*100,3)} cm`);
- s+='</svg>';$('nodeDiagram').innerHTML=s;
- $('caseTag').textContent=state.actionMode==='resultant'?'Risultante imposta':`${state.floors} ${state.floors===1?'piano':'piani'} · ${state.sides==='both'?'2 solai':'1 solaio'}${state.floors===1&&r.hasTopLoad?' · N₁ aggiuntivo':''}`;
- $('nodeFormula').innerHTML=state.actionMode==='resultant'?`Eccentricità strutturale imposta: <strong>eₛ = ${fmt(r.es*100,3)} cm</strong><br>M<sub>s</sub> = N · eₛ = ${fmt(r.moment,4)} kN m`:`eₛ = [N₁ · d₁ + (N₂d − N₂s) · t/6] / (N₁ + N₂d + N₂s)<br>eₛ = [${fmt(r.n1,2)} · ${fmt(r.hasTopLoad?state.d1:0,2)} + (${fmt(r.right.N,2)} − ${fmt(r.left.N,2)}) · ${fmt(state.t/6,2)}] / ${fmt(r.N,2)} = <strong>${fmt(r.es*100,3)} cm</strong>`;
-}
-function drawPhi(r,sel){
- const mMax=Math.max(2,Math.ceil(sel.m*2)/2),x0=65,y0=319,w=460,h=250,x=m=>x0+m/mMax*w,y=v=>y0-v*h;
- let s=`<svg viewBox="0 0 580 390" role="img" aria-label="Grafico del coefficiente phi in funzione di m alla snellezza corrente">`;
- for(let v=0;v<=1.001;v+=.2)s+=`<path d="M${x0} ${y(v)}H${x0+w}" stroke="#e1e9ef"/><text x="${x0-12}" y="${y(v)+5}" text-anchor="end" class="soft">${fmt(v,1)}</text>`;
- for(const m of Array.from({length:5},(_,i)=>i*mMax/4))s+=`<path d="M${x(m)} ${y0}v6" stroke="#768a99"/><text x="${x(m)}" y="${y0+25}" text-anchor="middle" class="soft">${fmt(m,1)}</text>`;
- s+=`<path d="M${x0} 52V${y0}H545" fill="none" stroke="#6f8798" stroke-width="1.5"/><text x="36" y="43" style="font-size:21px">φ</text><text x="548" y="345" style="font-size:18px">m</text><text x="320" y="35" text-anchor="middle">λ = ${fmt(r.lambda,4)} · ${sel.name}</text>`;
- const points=[...new Set([...Murature.ms,sel.m,...Array.from({length:81},(_,i)=>i*mMax/80)])].sort((a,b)=>a-b);
- const vals=points.map(m=>({m,...Murature.phi(r.lambda,m,{extrapolate:state.extrapolatePhi})}));let previous=null;
- for(const v of vals){if(v.value===null){previous=null;continue;}const extended=v.extrapolated||previous?.extrapolated;
-  if(previous)s+=`<line x1="${x(previous.m)}" y1="${y(previous.value)}" x2="${x(v.m)}" y2="${y(v.value)}" stroke="${extended?'#b94721':'#2a6489'}" ${extended?'stroke-dasharray="5 4"':''} stroke-width="2.5"/>`;
-  if(Murature.ms.includes(v.m))s+=`<circle cx="${x(v.m)}" cy="${y(v.value)}" r="4" fill="${v.extrapolated?'#b94721':'#2a6489'}"/>`;previous=v;
- }
- if(sel.phi!==null){const xx=x(sel.m),yy=y(sel.phi);s+=`<path d="M${x0} ${yy}H${xx}V${y0}" fill="none" stroke="#b94721" stroke-dasharray="5 4" stroke-width="1.5"/><circle cx="${xx}" cy="${yy}" r="6" fill="#b94721" stroke="white" stroke-width="2"/><rect x="${Math.min(420,Math.max(80,xx-40))}" y="${Math.max(42,yy-33)}" width="104" height="24" rx="4" fill="#fff4ed"/><text x="${Math.min(420,Math.max(80,xx-40))+52}" y="${Math.max(42,yy-33)+17}" text-anchor="middle" class="accent">φ = ${fmt(sel.phi,4)}</text><text x="290" y="380" text-anchor="middle">m = ${fmt(sel.m,4)} · e = ${fmt(sel.e*100,4)} cm</text>`;}
- else s+=`<text x="300" y="375" text-anchor="middle" class="accent">${sel.estimated?'Estrapolazione non utilizzabile':'Punto non interpolabile nella tabella'}</text>`;
- $('phiDiagram').innerHTML=s+'</svg>';
- const a=sel.interpolation;
- if(a.extrapolated){
-  const rows=a.rows.map(row=>`λ = ${fmt(row.lambda,1)}, m da ${fmt(row.mBounds[0],1)} a ${fmt(row.mBounds[1],1)}: ${fmt(row.low,5)} + ${fmt(row.v,5)} · (${fmt(row.high,5)} − ${fmt(row.low,5)}) = ${fmt(row.value,6)}${row.extrapolated?' (estrapolato)':''}`).join('<br>');
-  const blend=a.rows.length===1?'':`<br>${r.lambda>20?'Estrapolazione':'Interpolazione'} in λ: ${fmt(a.rows[0].value,6)} + ${fmt(a.u,5)} · (${fmt(a.rows[1].value,6)} − ${fmt(a.rows[0].value,6)})`;
-  $('phiFormula').innerHTML=`<b>Stima per estrapolazione lineare</b><br>${rows}${blend}<br>φ = <strong>${fmt(a.rawValue,6)}</strong>${a.value===null?`<br><span class="bad">${esc(a.reason)}</span>`:' · fuori dal metodo tabellare NTC'}`;
- }else $('phiFormula').innerHTML=a.value===null?`<span class="bad">${esc(a.reason)}</span>`:`A λ = ${fmt(r.lambda,4)}: φ(${fmt(a.mBounds[0],1)}) = ${fmt(a.low,5)}; φ(${fmt(a.mBounds[1],1)}) = ${fmt(a.high,5)}<br>${a.mBounds[0]===a.mBounds[1]?'Valore sulla colonna tabellata':`Interpolazione in m: ${fmt(a.low,5)} + ${fmt(a.v,5)} · (${fmt(a.high,5)} − ${fmt(a.low,5)})`} = <strong>${fmt(a.value,6)}</strong>`;
-}
+// UI e Word usano gli stessi schemi, senza alterare la sezione selezionata.
+function drawNode(r){const d=MuratureSchemi.node(state,r);$('nodeDiagram').innerHTML=d.svg;$('nodeFormula').innerHTML=d.formula;$('caseTag').textContent=d.caseTag;}
+function drawPhi(r,sel){const d=MuratureSchemi.phi(state,r,sel);$('phiDiagram').innerHTML=d.svg;$('phiFormula').innerHTML=d.formula;}
 function applyMaterial(){const m=MATERIALI.find(x=>x.id===state.material);if(m&&['LC1','LC2'].includes(state.lc)){state.fm=state.lc==='LC1'?m.f[0]:(m.f[0]+m.f[1])/2;state.weight=m.w;}}
 // L'applicazione è esplicita: nessun aggiornamento dello stato mentre la finestra è aperta.
  $('inputs').addEventListener('click',event=>{
@@ -126,11 +85,16 @@ $('inputs').addEventListener('change',e=>{const el=e.target,k=el.dataset.key;if(
  if(k==='lc'){state.fc={LC1:1.35,LC2:1.2,LC3:1,custom:state.fc}[state.lc];if(state.lc==='LC3'||state.lc==='custom')state.material='custom';else applyMaterial();}
  render();
 });
-$('projectTitle').addEventListener('input',e=>{state.title=e.target.value;window.chrome?.webview?.postMessage({action:'edit',input:state});});
+$('projectTitle').addEventListener('input',e=>{state.title=e.target.value;window.chrome?.webview?.postMessage({action:'edit',input:state,sourceName});});
 $('selectedSection').addEventListener('change',e=>{state.selectedSection=e.target.value;update();});
 $('extrapolatePhi').addEventListener('change',e=>{state.extrapolatePhi=e.target.checked;update();});
-document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{state=Murature.preset(b.dataset.preset);render();$('message').textContent='Caso caricato. Puoi modificare tutti i dati.';});
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{state=Murature.preset(b.dataset.preset);sourceName="";render();$('message').textContent='Caso caricato. Puoi modificare tutti i dati.';});
 $('print').onclick=()=>window.print();
+// Lo snapshot è costruito al clic: non esporta risultati precedenti dopo una modifica.
+$('word').onclick=async()=>{
+ try{await MuratureWord.send(state,{version:appVersion,sourceName});}
+ catch(error){$('message').textContent='Relazione Word non creata: '+error.message;MuratureWord.available(lastResult!==null);}
+};
 $('save').onclick=()=>{
  try{
   Murature.calculate(state);
@@ -150,12 +114,14 @@ $('save').onclick=()=>{
   $('message').textContent='Progetto esportato in JSON.';
  }catch(e){$('message').textContent=e.message;}
 };
-$('load').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const next=Murature.validateImport(JSON.parse(await file.text()));if(next.material!=='custom'&&!MATERIALI.some(x=>x.id===next.material))throw Error('Materiale non riconosciuto.');state=next;render();$('message').textContent='Progetto aperto: '+file.name;}catch(err){$('message').textContent='File non aperto: '+err.message;}e.target.value='';};
+$('load').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const next=Murature.validateImport(JSON.parse(await file.text()));if(next.material!=='custom'&&!MATERIALI.some(x=>x.id===next.material))throw Error('Materiale non riconosciuto.');state=next;sourceName=file.name;render();$('message').textContent='Progetto aperto: '+file.name;}catch(err){$('message').textContent='File non aperto: '+err.message;}e.target.value='';};
 if(window.chrome?.webview){
  const host=window.chrome.webview;
  host.addEventListener('message',e=>{
   if(typeof e.data==='string'){$('message').textContent=e.data;return;}
-  if(e.data)state={...Murature.defaults(),...e.data};
+  if(e.data?.type==='word-result'){MuratureWord.complete();MuratureWord.available(lastResult!==null);$('message').textContent=e.data.message;return;}
+  if(e.data?.type==='init'){appVersion=e.data.version||'';sourceName=e.data.sourceName||'';if(e.data.input)state={...Murature.defaults(),...e.data.input};}
+  else if(e.data)state={...Murature.defaults(),...e.data};
   render();
  });
  host.postMessage({action:'ready'});
