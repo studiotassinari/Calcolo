@@ -14,6 +14,13 @@ try {
     $exe=Join-Path $destination 'STA.Calcolo.Desktop.exe'
     if((Get-Item $exe).VersionInfo.FileVersion -ne "$Version.0"){throw 'Versione installata non corrispondente'}
     if(!(Test-Path (Join-Path $destination 'Updater/STA.Calcolo.Updater.exe'))){throw 'Aggiornatore mancante'}
+    # Verifica che il setup distribuisca tutti i componenti del modulo murature approvato.
+    foreach($part in @('index.html','app.js','calcolo.js','carichi.js','carichi-ui.js','carichi.css')){
+        $installedPart=Join-Path $destination ('Murature/'+$part)
+        if(!(Test-Path -LiteralPath $installedPart)){throw "Componente murature mancante: $part"}
+        $publishedPart=Join-Path $PSScriptRoot ('../artifacts/publish/Murature/'+$part)
+        if((Get-FileHash -LiteralPath $installedPart).Hash -ne (Get-FileHash -LiteralPath $publishedPart).Hash){throw "Componente murature non corrispondente: $part"}
+    }
     # La nuova utility deve essere disponibile anche su PC senza Office e senza rete.
     foreach($part in @('runtime.json','LibreOffice-26.8.3.zip','convert_document.py','document_structure.py','rtf_tables.py')){
         if(!(Test-Path (Join-Path $destination ('DocumentEngine/'+$part)))){throw "Motore documenti mancante: $part"}

@@ -1,7 +1,9 @@
-TA-Calcolo 1.12.7 aggiorna il **Cartiglio STA** del convertitore RTF/DOCX.
+TA-Calcolo 1.12.8 aggiunge la **definizione assistita dei carichi** nel modulo **Pressoflessione murature**.
 
-- Il nuovo campo **Revisione** parte da `00`. Data, revisione e descrizione occupano celle distinte nell’anteprima e nel documento Word. La data mantiene il formato AAAAMMGG.
-- **Importa da TaGeco** compila **Redatto da** con le iniziali dell’utente Windows e **Verificato da** e **Approvato da** con quelle del capocommessa indicato in GeCo.
-- Se uno dei nomi manca, è ambiguo o la lettura fallisce, tutti e tre i campi riportano `s.t.a.`. Cambiando codice commessa le sigle tornano a `s.t.a.` fino alla nuova importazione.
+- I pulsanti **Definisci carico…** aprono una finestra dedicata a N₁, N₂d, N₂s e al solaio superiore.
+- La planimetria si aggiorna con Ltot, L₁ e L₂. I due lati possono essere attivati separatamente oppure collegati con **L₁ = L₂**.
+- **SLU**, **SLE rara** e **SLE sismica** sono confrontate in tempo reale; una sola combinazione può essere selezionata e SLU è quella iniziale.
+- La tabella riporta **G₁, G₂ e Qₖ sulle righe**. Tutti i nove coefficienti sono **modificabili e centrati**, compresi quelli inizialmente pari a 1. Le combinazioni SLE con fattori unitari modificati sono indicate come personalizzate.
+- **USA NEL CALCOLO** trasferisce la risultante selezionata e chiude la finestra; **Annulla** conserva il carico precedente. Le definizioni vengono salvate con il progetto, mantenendo la compatibilità con i file precedenti.
 
-Le sigle restano modificabili. Controllarle prima di salvare il DOCX.
+L₁ e L₂ sono larghezze di influenza già determinate, senza dimezzamento automatico. La combinazione sismica restituisce la quota gravitazionale, senza calcolare l'azione sismica E. I coefficienti resistenti e gli altri carichi della parete rimangono indipendenti.

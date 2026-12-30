@@ -8,6 +8,8 @@ Scaricare il setup dalla [release più recente](https://github.com/studiotassina
 
 ## Avvio per sviluppatori
 
+La versione **1.12.8** aggiunge alla **Pressoflessione murature** la [definizione assistita dei carichi](docs/MURATURE-CARICHI.md): planimetria dell'area di influenza, L₁/L₂ indipendenti o uguali, combinazioni SLU/SLE e tutti i coefficienti modificabili. **USA NEL CALCOLO** applica la risultante selezionata a N₁ o al solaio scelto.
+
 La versione **1.12.7** aggiorna il [convertitore RTF/DOCX](docs/CONVERTITORE-TABELLE.md) con la revisione separata dalla data e le sigle automatiche nel cartiglio STA.
 
 La versione **1.12.6** introduce **Pressoflessione murature** per la verifica fuori piano in testa, mezzeria e base. Il modulo richiede Microsoft Edge WebView2 Runtime e permette di salvare i progetti in JSON e stampare i risultati in PDF.
