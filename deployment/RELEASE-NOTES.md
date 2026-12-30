@@ -1,10 +1,8 @@
-TA-Calcolo 1.12.9 aggiunge **Relazione Word** al modulo **Pressoflessione murature**.
+TA-Calcolo 1.12.10 corregge l’esportazione **RELAZIONE WORD** della pressoflessione murature.
 
-- Il pulsante nella barra del progetto crea un `.docx` con i dati correnti: geometria, materiale, carichi attivi, coefficienti, passaggi di calcolo e risultati nelle tre sezioni.
-- Il formato A4 riprende la relazione approvata, con intestazione Tassinari Associati, tabelle modificabili, valori centrati ed equazioni native di Word.
-- Planimetrie delle aree di influenza, schema muro-solaio e grafico di φ sono quelli del calcolo corrente. Le risultanti dirette e i valori modificati manualmente restano riconoscibili.
-- Le stime per estrapolazione rimangono distinte dagli esiti del metodo tabellare; i confronti con carichi SLE non vengono presentati come verifiche SLE o sismiche complete.
-- La bibliografia della relazione cita soltanto **Santino Ferretti, “Strutture in muratura: teoria, progetto, interventi”**. Sono rimossi i richiami alle pagine delle scansioni, al commit e la riga ripetuta titolo/data.
-- Il testo descrive direttamente il calcolo, le ipotesi e i passaggi, senza riferimenti ad app, programma o motore.
+- Risolto l’errore «Object reference not set to an instance of an object» che impediva la creazione del documento, anche con i valori iniziali.
+- Corretto il confezionamento del logo e dei caratteri condivisi fra le finestre desktop e il calcolo murature.
+- Se la cartella di salvataggio indicata o ricordata non è disponibile, il dialogo propone **Z:\lavori**; se non disponibile, propone **Documenti**.
+- La cartella valida già scelta mantiene la precedenza. Annullare il salvataggio non modifica la destinazione ricordata.
 
-Il salvataggio avviene interamente in locale e non richiede Microsoft Word installato. Il motore di calcolo e i valori resistenti rimangono invariati.
+Il formato della relazione, il riferimento al libro di Santino Ferretti e tutti i risultati numerici rimangono invariati.

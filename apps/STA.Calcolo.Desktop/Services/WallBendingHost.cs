@@ -87,7 +87,9 @@ public sealed class WallBendingHost(Window owner, WebView2 browser, IFileService
             var report=WallBendingWordWriter.Read(json);
             // Stessa data locale e marchio delle altre relazioni; nessun Word installato richiesto.
             report=report with{Created=report.Created.ToLocalTime()};
-            using var stream=System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/STA.Calcolo.Desktop;component/Assets/Brand/Logo.png"))!.Stream;
+            // Una risorsa assente deve dare un messaggio utile, non un riferimento nullo.
+            using var stream=System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/STA.Calcolo.Desktop;component/Assets/Brand/Logo.png"))?.Stream
+                ?? throw new InvalidDataException("Logo della relazione non disponibile nell'installazione.");
             using var buffer=new MemoryStream();stream.CopyTo(buffer);var logo=buffer.ToArray();
             var bytes=await Task.Run(()=>WallBendingWordWriter.Write(report,logo));if(closed)return;
             var path=files.Save("Relazione Word murature (*.docx)|*.docx",name);

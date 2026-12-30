@@ -22,14 +22,30 @@ internal static class Program
         if(service.Save(project,"p.json")!=null||initial!=projectDirectory)throw new Exception("Project save directory not remembered");
         service.Save(excel,"p.xlsx");if(initial!=excelDirectory)throw new Exception("Excel save directory not independent");
         service.Save(project,"p.json");if(initial!=projectDirectory)throw new Exception("Cancel changed save directory");
-        var fresh=new FileService(dialog=>{if(dialog.InitialDirectory!=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))throw new Exception("Save directory leaked to a new session");return false;});
+        string fallback=System.IO.Directory.Exists(@"Z:\lavori")?@"Z:\lavori":Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var fresh=new FileService(dialog=>{if(dialog.InitialDirectory!=fallback)throw new Exception("Save directory leaked to a new session");return false;});
         fresh.Save(project,"p.json");
-        Console.WriteLine("PASS save folders: independent project/Excel, cancellation and session lifetime");
+        // Simula cartelle valide, unità Z scollegata e cartella ricordata diventata indisponibile.
+        var available=new HashSet<string>(StringComparer.OrdinalIgnoreCase){projectDirectory,excelDirectory,@"Z:\lavori"};
+        var offline=new FileService(dialog=>{initial=dialog.InitialDirectory;if(selected is null)return false;dialog.FileName=selected;return true;},path=>path is not null&&available.Contains(path));
+        offline.Save(project,"p.json",projectDirectory);if(initial!=projectDirectory)throw new Exception("Explicit project directory ignored");
+        offline.Save(project,"p.json",@"Z:\cartella-non-disponibile");if(initial!=@"Z:\lavori")throw new Exception("Missing directory did not fall back to lavori");
+        selected=System.IO.Path.Combine(projectDirectory,"p.json");offline.Save(project,"p.json",projectDirectory);selected=null;
+        available.Remove(projectDirectory);offline.Save(project,"p.json");if(initial!=@"Z:\lavori")throw new Exception("Unavailable remembered directory did not fall back to lavori");
+        available.Remove(@"Z:\lavori");offline.Save(project,"p.json");if(initial!=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))throw new Exception("Offline network did not fall back to Documents");
+        available.Add(projectDirectory);offline.Save(project,"p.json");if(initial!=projectDirectory)throw new Exception("Cancellation replaced remembered directory");
+        Console.WriteLine("PASS save folders: explicit/remembered folders, lavori/Documents fallback, cancellation and session lifetime");
     }
     [STAThread]
     static int Main(string[] args)
     {
         if (args is ["--document-engine", var input, var output]) return DocumentConverterIntegration.RunAsync(input, output).GetAwaiter().GetResult();
+        // Collaudo mirato senza finestre: risorse Word e destinazioni del dialogo di salvataggio.
+        if (args is ["--murature-word"])
+        {
+            var wordApp = new System.Windows.Application();
+            CheckSaveDirectories(); WallBendingWordSmoke.Run(); wordApp.Shutdown(); return 0;
+        }
         // Anteprima interattiva del modulo reale senza chiudere la sessione dell'utente già aperta.
         if (args is ["--murature-preview"] or ["--murature-preview", _])
         {
@@ -77,6 +93,7 @@ internal static class Program
         ShortcutSmoke.Run();
         var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; app.Resources.MergedDictionaries.Add(new ResourceDictionary {Source=new Uri("/STA.Calcolo.Desktop;component/Themes/Tassinari.xaml",UriKind.Relative)}); var files = new MemoryFileService(); var windows = new WindowService(files); var mainVm = new MainViewModel(windows); var main = new MainWindow { DataContext = mainVm }; app.MainWindow = main;
         DocumentConverterSmoke.Run(Render);
+        WallBendingWordSmoke.Run();
         foreach (var module in WorkspaceCatalog.Create())
         {
             var vm = new WorkspaceViewModel(module, files); vm.CalculateCommand.Execute(null);
