@@ -1,6 +1,7 @@
 (function(root){'use strict';
 // Metodo del §4.1 delle scansioni, pp. 36–41 e 44–48; NTC 2018 §4.5.6.2.
-// Unità interne: m, kN, MPa; carichi inseriti direttamente già allo SLU.
+// Unità interne: m, kN, MPa; le risultanti dirette sono già combinate e non vengono amplificate.
+const Loads=typeof module!=='undefined'?require('./carichi.js'):root.Carichi;
 const lambdas=[0,5,10,15,20], ms=[0,.5,1,1.5,2];
 const table=[[1,.74,.59,.44,.33],[.97,.71,.55,.39,.27],[.86,.61,.45,.27,.16],[.69,.48,.32,.17,null],[.53,.36,.23,null,null]];
 const near=(a,b)=>Math.abs(a-b)<1e-10;
@@ -41,7 +42,7 @@ function defaults(){return {
  actionMode:'node',n1Mode:'direct',n1:10,d1:0,topLoadEnabled:false,upperH:3,upperT:30,upperL:1.7,upperFloor:10,
  rightMode:'direct',leftMode:'direct',nRight:10,nLeft:10,
  rG1:1.5,rG2:1.5,rQ:1.2,rLength:2.8,rWidth:.5,lG1:1.5,lG2:1.5,lQ:1.2,lLength:2.8,lWidth:.5,
- gammaG1:1.3,gammaG2:1.5,gammaQ:1.5,selfWeight:false,q:0,resultN:10,resultE:5,selectedSection:'top',preset:'default',extrapolatePhi:false
+ gammaG1:1.3,gammaG2:1.5,gammaQ:1.5,selfWeight:false,q:0,resultN:10,resultE:5,selectedSection:'top',preset:'default',extrapolatePhi:false,loadDefinitions:{}
  };}
 function positive(v,label){if(!Number.isFinite(v)||v<=0)throw Error(label+': inserire un valore positivo.');}
 function nonnegative(v,label){if(!Number.isFinite(v)||v<0)throw Error(label+': inserire un valore maggiore o uguale a zero.');}
@@ -101,7 +102,9 @@ function preset(id){const s=defaults();s.preset=id;
 }
 function validateImport(data){
  if(!data||data.app!=='TA-Murature-SLU'||data.version!==1||!data.input)throw Error('Formato progetto non riconosciuto.');
- const d=defaults(),s={};for(const k of Object.keys(d)){if(!(k in data.input)){if(['extrapolatePhi','topLoadEnabled'].includes(k)){s[k]=false;continue;}throw Error('Campo mancante: '+k);}s[k]=data.input[k];if(typeof s[k]!==typeof d[k])throw Error('Tipo non valido: '+k);}
+ // I progetti precedenti non contengono le definizioni delle aree: i loro N restano invariati.
+ const d=defaults(),s={};for(const k of Object.keys(d)){if(!(k in data.input)){if(['extrapolatePhi','topLoadEnabled','loadDefinitions'].includes(k)){s[k]=d[k];continue;}throw Error('Campo mancante: '+k);}s[k]=data.input[k];if(typeof s[k]!==typeof d[k])throw Error('Tipo non valido: '+k);}
+ s.loadDefinitions=Loads.validateDefinitions(s.loadDefinitions);
  if(!['top','middle','base'].includes(s.selectedSection))throw Error('Sezione non valida.');
  if(!['LC1','LC2','LC3','custom'].includes(s.lc))throw Error('Livello di conoscenza non valido.');
  if(s.lc!=='custom'&&!near(s.fc,{LC1:1.35,LC2:1.2,LC3:1}[s.lc]))throw Error('FC incoerente con il livello di conoscenza.');

@@ -64,6 +64,8 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Architettura non valida'}
           node tools/verify-reference.mjs
           if($LASTEXITCODE -ne 0){throw 'Confronto motori fallito'}
+          node --test tests/Murature/*.test.cjs
+          if($LASTEXITCODE -ne 0){throw 'Test pressoflessione murature e carichi falliti'}
           python -m unittest discover -s tests/document-converter -v
           if($LASTEXITCODE -ne 0){throw 'Test convertitore falliti'}
       - name: Crea setup e pacchetto aggiornamento
