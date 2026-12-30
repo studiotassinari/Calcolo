@@ -6,6 +6,8 @@ Nel modulo **Pressoflessione murature**, **Relazione Word** esporta il progetto 
 
 Il formato A4 include dati, carichi e combinazioni effettivamente utilizzati, planimetrie, schema del nodo, eccentricità, interpolazione di φ e risultati in testa, mezzeria e base. Un carico diretto non riceve un'area fittizia. Una definizione conservata ma superata da un ritocco manuale non viene usata nella relazione. Le pagine dei carichi aumentano con il numero delle definizioni attive.
 
+Il salvataggio propone la cartella della commessa, quando fornita, oppure l'ultima destinazione usata per lo stesso formato nella sessione. Se la cartella non è disponibile, propone `Z:\lavori`; se anche l'unità di rete è assente, propone Documenti. Annullare il dialogo non cambia la cartella ricordata.
+
 Testo, tabelle ed equazioni sono modificabili in Word; gli schemi sono immagini ad alta risoluzione. La bibliografia della relazione cita soltanto il volume di Santino Ferretti *Strutture in muratura: teoria, progetto, interventi*. Non contiene riferimenti alle pagine delle scansioni o al commit, né il sottotitolo ripetuto con nome e data. Il motore numerico è invariato. La generazione non richiede Office né accesso a Internet ed è disponibile nell'applicazione desktop.
 
 ## Muratura e cerchiature
