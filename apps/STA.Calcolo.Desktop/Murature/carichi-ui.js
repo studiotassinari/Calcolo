@@ -64,26 +64,8 @@ function refresh(){
   find('loadError').textContent=error.message;find('loadError').hidden=false;find('applyDefinedLoad').disabled=true;
  }
 }
-function drawPlan(){
- const a=draft.enabled1?draft.l1:0,b=draft.enabled2?draft.l2:0;
- if(![draft.length,a,b].every(Number.isFinite)||draft.length<=0||a<0||b<0){find('loadPlan').textContent='Completa le dimensioni per aggiornare la planimetria.';return;}
- const scale=Math.min(320/draft.length,160/Math.max(a+b,.01)),w=draft.length*scale,x=(440-w)/2,y=42,wallY=y+a*scale,h=18;
- const rect=(top,height,color)=>`<rect x="${x}" y="${top}" width="${w}" height="${height}" fill="${color}" stroke="#135F6E"/>`;
- const text=(xx,yy,s,extra='')=>`<text x="${xx}" y="${yy}" ${extra}>${s}</text>`;
- const dim=(start,end,label)=>`<path d="M${x+w+12},${start} h12 m-6,0 V${end} m-6,0 h12" stroke="#135F6E" fill="none"/>${text(x+w+28,(start+end)/2+4,label)}`;
- let svg=`<svg viewBox="0 0 550 250" role="img" aria-label="Planimetria dell’area di influenza del carico"><defs><pattern id="loadWallHatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" stroke="#b6c4cd"/></pattern></defs>`;
- if(draft.enabled1)svg+=rect(y,a*scale,'#E6F1F1')+dim(y,wallY,`L₁ = ${fmt(a)} m`);
- else svg+=text(220,wallY-12,'L₁ disattivata','text-anchor="middle" class="inactive"');
- if(draft.enabled2)svg+=rect(wallY+h,b*scale,'#EFF4F9')+dim(wallY+h,wallY+h+b*scale,`L₂ = ${fmt(b)} m`);
- else svg+=text(220,wallY+h+22,'L₂ disattivata','text-anchor="middle" class="inactive"');
- svg+=`<rect x="${x}" y="${wallY}" width="${w}" height="${h}" fill="url(#loadWallHatch)" stroke="#192845" stroke-width="2"/>`+text(220,wallY+13,'MASCHIO','text-anchor="middle" class="wall-label"');
- svg+=`<path d="M${x},20 v12 m0,-6 H${x+w} m0,-6 v12" stroke="#192845" fill="none"/>`+text(220,16,`Ltot = ${fmt(draft.length)} m`,'text-anchor="middle"');
- // Frecce di trasferimento solo nelle porzioni attive, coerenti con le larghezze disegnate.
- for(const [enabled,start,end] of [[draft.enabled1,y+4,wallY-5],[draft.enabled2,wallY+h+b*scale-4,wallY+h+5]]){
-  if(enabled&&Math.abs(start-end)>20){const sign=end>start?1:-1;svg+=`<path d="M220,${start} V${end} m-5,${-sign*7} l5,${sign*7} l5,${-sign*7}" stroke="#135F6E" stroke-width="2" fill="none"/>`;}
- }
- find('loadPlan').innerHTML=svg+'</svg>';
-}
+// La planimetria è condivisa con la relazione Word.
+function drawPlan(){const svg=MuratureSchemi.plan(draft);find('loadPlan').innerHTML=svg||'Completa le dimensioni per aggiornare la planimetria.';}
 dialog.addEventListener('input',event=>{
  const el=event.target,key=el.dataset.load;if(!key||el.tagName==='SELECT')return;
  draft[key]=el.type==='checkbox'?el.checked:el.valueAsNumber;

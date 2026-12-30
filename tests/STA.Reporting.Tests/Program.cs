@@ -53,3 +53,5 @@ WindChapterChecks.Run(logo);
 
 // Verifica del nuovo modulo parapetti.
 ParapetReportChecks.Run(logo);
+// Formato Word della pressoflessione, generato dal modello del motore JavaScript.
+WallBendingReportChecks.Run(logo);

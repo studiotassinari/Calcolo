@@ -15,7 +15,7 @@ try {
     if((Get-Item $exe).VersionInfo.FileVersion -ne "$Version.0"){throw 'Versione installata non corrispondente'}
     if(!(Test-Path (Join-Path $destination 'Updater/STA.Calcolo.Updater.exe'))){throw 'Aggiornatore mancante'}
     # Verifica che il setup distribuisca tutti i componenti del modulo murature approvato.
-    foreach($part in @('index.html','app.js','calcolo.js','carichi.js','carichi-ui.js','carichi.css')){
+    foreach($part in @('index.html','app.js','calcolo.js','carichi.js','carichi-ui.js','carichi.css','schemi.js','relazione.js','relazione-ui.js')){
         $installedPart=Join-Path $destination ('Murature/'+$part)
         if(!(Test-Path -LiteralPath $installedPart)){throw "Componente murature mancante: $part"}
         $publishedPart=Join-Path $PSScriptRoot ('../artifacts/publish/Murature/'+$part)
